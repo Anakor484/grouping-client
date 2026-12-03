@@ -31,12 +31,22 @@
 #### Optional libraries
 * [fftw3](http://fftw.org), for frequency spectrum music visualization mode
 
+### Screenshots
+
+![Grouping Editor](screenshots/grouping-editor.png)
+*4-column Grouping Editor (Groupings → Album Artists → Albums → Tracks) with live progress indicator*
+
 ### Installation
-1. `cd` to the directory containing the package's source code.
-2. Run `autoreconf -fiv` to generate the `configure` script.
-3. Run `./configure --with-taglib` (optionally add `--enable-visualizer`, `--enable-outputs`, `--enable-clock`).
-4. Run `make` to compile the package.
-5. Run `make install` to install the binary and documentation.
+1. Extract the release tarball (or clone the repository and run `autoreconf -fiv`).
+2. Run `./configure` with TagLib and all optional screens enabled:
+   ```bash
+   ./configure --with-taglib --enable-outputs --enable-visualizer --enable-clock
+   ```
+   *(Note: `--enable-outputs` and `--enable-visualizer` are required if you want screens `7` and `8` to be available.)*
+3. Compile and install:
+   ```bash
+   make -j\$(nproc)
+   sudo make install
 
 ### Configuration Note
 To allow the Grouping Editor to write `Grouping` tags directly into your audio files, make sure `mpd_music_dir` is properly set in your `~/.config/ncmpcpp/config` (or `~/.ncmpcpp/config`) and that your user has write permissions to the music directory.
