@@ -1,0 +1,201 @@
+/* config.h.in.  Generated from configure.ac by autoheader.  */
+
+/* boost.regex was compiled with ICU support */
+#undef BOOST_REGEX_ICU
+
+/* enables clock screen */
+#undef ENABLE_CLOCK
+
+/* enables outputs screen */
+#undef ENABLE_OUTPUTS
+
+/* enables music visualizer screen */
+#undef ENABLE_VISUALIZER
+
+/* Defined if the requested minimum BOOST version is satisfied */
+#undef HAVE_BOOST
+
+/* Define to 1 if you have <boost/algorithm/string.hpp> */
+#undef HAVE_BOOST_ALGORITHM_STRING_HPP
+
+/* Define to 1 if you have <boost/cast.hpp> */
+#undef HAVE_BOOST_CAST_HPP
+
+/* Defined if the Boost date_time library is available */
+#undef HAVE_BOOST_DATE_TIME
+
+/* Define to 1 if you have <boost/date_time/posix_time/posix_time.hpp> */
+#undef HAVE_BOOST_DATE_TIME_POSIX_TIME_POSIX_TIME_HPP
+
+/* Defined if the Boost filesystem library is available */
+#undef HAVE_BOOST_FILESYSTEM
+
+/* Define to 1 if you have <boost/filesystem/path.hpp> */
+#undef HAVE_BOOST_FILESYSTEM_PATH_HPP
+
+/* Define to 1 if you have <boost/format.hpp> */
+#undef HAVE_BOOST_FORMAT_HPP
+
+/* Define to 1 if you have <boost/functional/hash.hpp> */
+#undef HAVE_BOOST_FUNCTIONAL_HASH_HPP
+
+/* Define to 1 if you have <boost/lexical_cast.hpp> */
+#undef HAVE_BOOST_LEXICAL_CAST_HPP
+
+/* Defined if the Boost locale library is available */
+#undef HAVE_BOOST_LOCALE
+
+/* Define to 1 if you have <boost/locale.hpp> */
+#undef HAVE_BOOST_LOCALE_HPP
+
+/* Define to 1 if you have <boost/math/special_functions.hpp> */
+#undef HAVE_BOOST_MATH_SPECIAL_FUNCTIONS_HPP
+
+/* Define to 1 if you have <boost/optional.hpp> */
+#undef HAVE_BOOST_OPTIONAL_HPP
+
+/* Defined if the Boost program_options library is available */
+#undef HAVE_BOOST_PROGRAM_OPTIONS
+
+/* Define to 1 if you have <boost/program_options.hpp> */
+#undef HAVE_BOOST_PROGRAM_OPTIONS_HPP
+
+/* Define to 1 if you have <boost/range/adaptors.hpp> */
+#undef HAVE_BOOST_RANGE_ADAPTORS_HPP
+
+/* Defined if the Boost regex library is available */
+#undef HAVE_BOOST_REGEX
+
+/* Define to 1 if you have <boost/regex.hpp> */
+#undef HAVE_BOOST_REGEX_HPP
+
+/* Defined if the Boost system library is available */
+#undef HAVE_BOOST_SYSTEM
+
+/* Define to 1 if you have <boost/system/error_code.hpp> */
+#undef HAVE_BOOST_SYSTEM_ERROR_CODE_HPP
+
+/* Defined if the Boost thread library is available */
+#undef HAVE_BOOST_THREAD
+
+/* Define to 1 if you have <boost/thread.hpp> */
+#undef HAVE_BOOST_THREAD_HPP
+
+/* Define to 1 if you have <boost/tokenizer.hpp> */
+#undef HAVE_BOOST_TOKENIZER_HPP
+
+/* Define to 1 if you have <boost/tuple/tuple.hpp> */
+#undef HAVE_BOOST_TUPLE_TUPLE_HPP
+
+/* Define to 1 if you have <boost/variant.hpp> */
+#undef HAVE_BOOST_VARIANT_HPP
+
+/* Define to 1 if you have <boost/variant/variant_fwd.hpp> */
+#undef HAVE_BOOST_VARIANT_VARIANT_FWD_HPP
+
+/* Define to 1 if you have the <curl/curl.h> header file. */
+#undef HAVE_CURL_CURL_H
+
+/* Define to 1 if you have the <curses.h> header file. */
+#undef HAVE_CURSES_H
+
+/* Define to 1 if you have the <dlfcn.h> header file. */
+#undef HAVE_DLFCN_H
+
+/* Define to 1 if you have the <fftw3.h> header file. */
+#undef HAVE_FFTW3_H
+
+/* Define to 1 if you have the <history.h> header file. */
+#undef HAVE_HISTORY_H
+
+/* Define to 1 if you have the <inttypes.h> header file. */
+#undef HAVE_INTTYPES_H
+
+/* Define to 1 if you have the <langinfo.h> header file. */
+#undef HAVE_LANGINFO_H
+
+/* Define to 1 if you have the `ncursesw' library (-lncursesw). */
+#undef HAVE_LIBNCURSESW
+
+/* Define if you have a readline compatible library */
+#undef HAVE_LIBREADLINE
+
+/* Define to 1 if you have the <mpd/client.h> header file. */
+#undef HAVE_MPD_CLIENT_H
+
+/* Define to 1 if you have the <netinet/in.h> header file. */
+#undef HAVE_NETINET_IN_H
+
+/* Define to 1 if you have the <netinet/tcp.h> header file. */
+#undef HAVE_NETINET_TCP_H
+
+/* Define to 1 if you have the <readline.h> header file. */
+#undef HAVE_READLINE_H
+
+/* Define if your readline library has \`add_history' */
+#undef HAVE_READLINE_HISTORY
+
+/* Define to 1 if you have the <readline/history.h> header file. */
+#undef HAVE_READLINE_HISTORY_H
+
+/* Define to 1 if you have the <readline/readline.h> header file. */
+#undef HAVE_READLINE_READLINE_H
+
+/* Define to 1 if you have the <stdint.h> header file. */
+#undef HAVE_STDINT_H
+
+/* Define to 1 if you have the <stdio.h> header file. */
+#undef HAVE_STDIO_H
+
+/* Define to 1 if you have the <stdlib.h> header file. */
+#undef HAVE_STDLIB_H
+
+/* Define to 1 if you have the <strings.h> header file. */
+#undef HAVE_STRINGS_H
+
+/* Define to 1 if you have the <string.h> header file. */
+#undef HAVE_STRING_H
+
+/* Define to 1 if you have the <sys/stat.h> header file. */
+#undef HAVE_SYS_STAT_H
+
+/* Define to 1 if you have the <sys/types.h> header file. */
+#undef HAVE_SYS_TYPES_H
+
+/* Define to 1 if you have the <taglib.h> header file. */
+#undef HAVE_TAGLIB_H
+
+/* Define to 1 if you have the <unistd.h> header file. */
+#undef HAVE_UNISTD_H
+
+/* Define to the sub-directory where libtool stores uninstalled libraries. */
+#undef LT_OBJDIR
+
+/* Name of package */
+#undef PACKAGE
+
+/* Define to the address where bug reports for this package should be sent. */
+#undef PACKAGE_BUGREPORT
+
+/* Define to the full name of this package. */
+#undef PACKAGE_NAME
+
+/* Define to the full name and version of this package. */
+#undef PACKAGE_STRING
+
+/* Define to the one symbol short name of this package. */
+#undef PACKAGE_TARNAME
+
+/* Define to the home page for this package. */
+#undef PACKAGE_URL
+
+/* Define to the version of this package. */
+#undef PACKAGE_VERSION
+
+/* Define to 1 if all of the C90 standard headers exist (not just the ones
+   required in a freestanding environment). This macro is provided for
+   backward compatibility; new code need not use it. */
+#undef STDC_HEADERS
+
+/* Version number of package */
+#undef VERSION
