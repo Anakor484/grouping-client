@@ -33,7 +33,7 @@
 
 ### Screenshots
 
-![Grouping Editor](grouping-editor.png)
+![Grouping Editor](screenshots/Grouping-Editor.png)
 *4-column Grouping Editor (Groupings → Album Artists → Albums → Tracks) with live progress indicator*
 
 ### Installation
