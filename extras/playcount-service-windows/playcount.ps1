@@ -128,8 +128,6 @@ while ($true) {
                 try {
                     $null = Send-MpdCommand $writer $reader "idle player"
                 } catch [System.IO.IOException] {
-                    # Timeout erreicht -> Zeit ist um, Schleife prüft jetzt direkt und zählt hoch!
-                    # Sauberen Zustand herstellen: idle abbrechen
                     $writer.WriteLine("noidle")
                     while (($line = $reader.ReadLine()) -ne $null) {
                         if ($line -eq "OK" -or $line.StartsWith("ACK")) { break }
