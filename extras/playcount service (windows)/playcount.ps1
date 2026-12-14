@@ -20,7 +20,7 @@
 ***************************************************************************
 #>
 
-# This is a Windows sub-service, which counts MPD-Plays (use nccm for installing an registering)
+# This is a Windows sub-service, which counts MPD-Plays (use nccm for installing and registering)
 # The playcounts then will be shown in Grouping-Client under Song Info.
 
 # Address, port of your MPD host, can be IP or name.
