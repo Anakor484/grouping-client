@@ -20,15 +20,15 @@
 ***************************************************************************
 #>
 
-# This is a Windows sub-service, which counts MPD-Plays (use nccm for installing an registering)
+# This is a Windows sub-service, which counts MPD-Plays (use nssm for installing and registering)
 # The playcounts then will be shown in Grouping-Client under Song Info.
 
 # Address, port of your MPD host, can be IP or name.
-$mpdHost = "yourname.yourdomain.net"
+$mpdHost = "YourHost.YourDomain.net"
 $mpdPort = 6600
 $mpdPassword = ""
 
-# Counts a Track after 60 seconds playing or 1/3 of the song (for tracks shorter than 2 minutes).
+# Counts a Track after 60 seconds playing or 30% of the song (for tracks shorter than ~3:20 minutes).
 $minPercent = 0.3
 $maxSeconds = 60
 
@@ -77,14 +77,18 @@ while ($true) {
 
             $state    = ($statusLines | Where-Object { $_ -like "state: *" })    -replace "^state:\s*", ""
             $duration = ($statusLines | Where-Object { $_ -like "duration: *" }) -replace "^duration:\s*", ""
+            $elapsed  = ($statusLines | Where-Object { $_ -like "elapsed: *" })  -replace "^elapsed:\s*", ""
             $file     = ($songLines   | Where-Object { $_ -like "file: *" })     -replace "^file:\s*", ""
+
+            $elapsedSec = if ($elapsed -match "^\d+(\.\d+)?$") { [double]$elapsed } else { 0.0 }
 
             if ($playStartTime -ne $null) {
                 $accumulatedPlayTime += ((Get-Date) - $playStartTime).TotalSeconds
                 $playStartTime = $null
             }
 
-            if ($file -ne $currentSong -or $state -eq "stop") {
+            $restartedSameSong = ($file -eq $currentSong -and $alreadyCounted -and $elapsedSec -lt 5.0 -and $accumulatedPlayTime -gt 10.0)
+            if ($file -ne $currentSong -or $state -eq "stop" -or $restartedSameSong) {
                 $currentSong = if ($state -eq "stop") { "" } else { $file }
                 $songDuration = if ($duration -match "^\d+(\.\d+)?$") { [double]$duration } else { 0 }
                 $accumulatedPlayTime = 0.0
@@ -107,7 +111,7 @@ while ($true) {
                 }
 
                 $currentCount = 0
-                if ($stickerLines.Count -gt 0 -and $stickerLines[0] -match "play_count=(\d+)") {
+                if (($stickerLines -join "`n") -match "play_count=(\d+)") {
                     $currentCount = [int]$matches[1]
                 }
 
