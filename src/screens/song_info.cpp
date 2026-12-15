@@ -148,6 +148,13 @@ void SongInfo::PrepareSong(const MPD::Song &s)
 		}
 	}
 #	endif // HAVE_TAGLIB_H
+	if (s.isFromDatabase())
+	{
+		std::string play_count = Mpd.getSticker("song", s.getURI(), "play_count");
+		if (play_count.empty())
+			play_count = "0";
+		print_key_value("Play count", play_count);
+	}
 	w << NC::Color::Default;
 	
 	for (const Metadata *m = Tags; m->Name; ++m)
