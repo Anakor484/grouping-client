@@ -30,6 +30,7 @@
 #include "helpers.h"
 #include "macro_utilities.h"
 #include "screens/lyrics.h"
+#include "screens/grouping_editor.h"
 #include "screens/media_library.h"
 #include "screens/outputs.h"
 #include "screens/playlist.h"
@@ -487,6 +488,7 @@ void Status::Changes::database()
 	myTagEditor->Dirs->clear();
 #	endif // HAVE_TAGLIB_H
 	myLibrary->requestTagsUpdate();
+	myGroupingEditor->requestUpdate();
 	myLibrary->requestAlbumsUpdate();
 	myLibrary->requestSongsUpdate();
 }

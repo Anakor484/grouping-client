@@ -631,12 +631,19 @@ void VolumeDown::run()
 
 bool AddItemToPlaylist::canBeRun()
 {
+	if (myScreen == myGroupingEditor)
+		return true;
 	m_hs = dynamic_cast<HasSongs *>(myScreen);
 	return m_hs != nullptr && m_hs->itemAvailable();
 }
 
 void AddItemToPlaylist::run()
 {
+	if (myScreen == myGroupingEditor)
+	{
+		myGroupingEditor->toggleTrackSelection();
+		return;
+	}
 	bool success = m_hs->addItemToPlaylist(false);
 	if (success)
 	{
@@ -1380,7 +1387,9 @@ void SetVolume::run()
 bool EnterDirectory::canBeRun()
 {
 	bool result = false;
-	if (myScreen == myBrowser && !myBrowser->main().empty())
+	if (myScreen == myGroupingEditor)
+		result = true;
+	else if (myScreen == myBrowser && !myBrowser->main().empty())
 	{
 		result = myBrowser->main().current()->value().type()
 			== MPD::Item::Type::Directory;
@@ -1394,7 +1403,9 @@ bool EnterDirectory::canBeRun()
 
 void EnterDirectory::run()
 {
-	if (myScreen == myBrowser)
+	if (myScreen == myGroupingEditor)
+		myGroupingEditor->assignGrouping();
+	else if (myScreen == myBrowser)
 		myBrowser->enterDirectory();
 #ifdef HAVE_TAGLIB_H
 	else if (myScreen->activeWindow() == myTagEditor->Dirs)
@@ -3128,11 +3139,7 @@ void listsChangeFinisher()
 #	endif // HAVE_TAGLIB_H
 	   )
 	{
-		if (myScreen == myGroupingEditor)
-	{
-		myGroupingEditor->assignGrouping();
-	}
-	else if (myScreen->activeWindow() == &myLibrary->Tags)
+		if (myScreen->activeWindow() == &myLibrary->Tags)
 		{
 			myLibrary->Albums.clear();
 			myLibrary->Albums.refresh();

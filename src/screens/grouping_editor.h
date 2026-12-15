@@ -33,7 +33,9 @@ struct GroupingEditor: Screen<NC::Window *>, Tabbable, HasColumns
 	virtual bool nextColumnAvailable() override { return m_active_column < 3; }
 	virtual void nextColumn() override;
 
+	void requestUpdate() { m_reload_pending = true; }
 	void reloadDatabase();
+	void toggleTrackSelection();
 	void assignGrouping();
 
 private:
@@ -53,9 +55,6 @@ private:
 	size_t m_last_grp_idx;
 	size_t m_last_art_idx;
 	size_t m_last_alb_idx;
-
-	// grouping -> artist -> album -> songs
-	std::map<std::string, std::map<std::string, std::map<std::string, std::vector<MPD::Song>>>> m_tree;
 };
 
 extern GroupingEditor *myGroupingEditor;
