@@ -1,4 +1,4 @@
-AC_INIT([ncmpcpp],[0.10.2_dev])
+AC_INIT([Grouping-Client],[0.10.2-Anakor])
 AC_CONFIG_SRCDIR([configure.ac])
 AC_CONFIG_HEADERS(config.h)
 AM_INIT_AUTOMAKE([subdir-objects])

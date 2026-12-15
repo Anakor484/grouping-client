@@ -157,7 +157,8 @@ const char *SearchEngine::ConstraintsNames[] =
 	"Performer",
 	"Genre",
 	"Date",
-	"Comment"
+	"Comment",
+	"Grouping"
 };
 
 const char *SearchEngine::SearchModes[] =
@@ -168,9 +169,9 @@ const char *SearchEngine::SearchModes[] =
 	0
 };
 
-size_t SearchEngine::StaticOptions = 20;
-size_t SearchEngine::ResetButton = 16;
-size_t SearchEngine::SearchButton = 15;
+size_t SearchEngine::StaticOptions = 21;
+size_t SearchEngine::ResetButton = 17;
+size_t SearchEngine::SearchButton = 16;
 
 SearchEngine::SearchEngine()
 : Screen(NC::Menu<SEItem>(0, MainStartY, COLS, MainHeight, "", Config.main_color, NC::Border()))
@@ -470,6 +471,8 @@ void SearchEngine::Search()
 			Mpd.AddSearch(MPD_TAG_DATE, itsConstraints[9]);
 		if (!itsConstraints[10].empty())
 			Mpd.AddSearch(MPD_TAG_COMMENT, itsConstraints[10]);
+		if (!itsConstraints[11].empty())
+			Mpd.AddSearch(MPD_TAG_GROUPING, itsConstraints[11]);
 		for (MPD::SongIterator s = Mpd.CommitSearchSongs(), end; s != end; ++s)
 			w.addItem(std::move(*s));
 		return;
@@ -527,7 +530,8 @@ void SearchEngine::Search()
 					|| Regex::search(s->getPerformer(), rx[0], Config.ignore_diacritics)
 					|| Regex::search(s->getGenre(), rx[0], Config.ignore_diacritics)
 					|| Regex::search(s->getDate(), rx[0], Config.ignore_diacritics)
-					|| Regex::search(s->getComment(), rx[0], Config.ignore_diacritics);
+					|| Regex::search(s->getComment(), rx[0], Config.ignore_diacritics)
+			|| Regex::search(s->getGrouping(), rx[0], Config.ignore_diacritics);
 			if (found && !rx[1].empty())
 				found = Regex::search(s->getArtist(), rx[1], Config.ignore_diacritics);
 			if (found && !rx[2].empty())
@@ -548,6 +552,8 @@ void SearchEngine::Search()
 				found = Regex::search(s->getDate(), rx[9], Config.ignore_diacritics);
 			if (found && !rx[10].empty())
 				found = Regex::search(s->getComment(), rx[10], Config.ignore_diacritics);
+		if (found && !rx[11].empty())
+			found = Regex::search(s->getGrouping(), rx[11], Config.ignore_diacritics);
 		}
 		else // match only if values are equal
 		{
@@ -562,7 +568,8 @@ void SearchEngine::Search()
 				|| !cmp(s->getPerformer(), itsConstraints[0])
 				|| !cmp(s->getGenre(), itsConstraints[0])
 				|| !cmp(s->getDate(), itsConstraints[0])
-				|| !cmp(s->getComment(), itsConstraints[0]);
+				|| !cmp(s->getComment(), itsConstraints[0])
+			|| !cmp(s->getGrouping(), itsConstraints[0]);
 			
 			if (found && !itsConstraints[1].empty())
 				found = !cmp(s->getArtist(), itsConstraints[1]);
@@ -584,6 +591,8 @@ void SearchEngine::Search()
 				found = !cmp(s->getDate(), itsConstraints[9]);
 			if (found && !itsConstraints[10].empty())
 				found = !cmp(s->getComment(), itsConstraints[10]);
+		if (found && !itsConstraints[11].empty())
+			found = !cmp(s->getGrouping(), itsConstraints[11]);
 		}
 		
 		if (any_found && found)
