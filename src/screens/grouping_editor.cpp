@@ -18,7 +18,7 @@ using Global::MainHeight;
 using Global::MainStartY;
 
 namespace {
-const std::string kNewGroupingLabel = "[+ New Grouping...]";
+const std::string kNewGroupingLabel = "[+ Add Grouping...]";
 const std::string kUnassignedLabel = "[Unassigned]";
 
 void displayStringItem(NC::Menu<std::string> &menu)
@@ -307,11 +307,8 @@ void GroupingEditor::syncColumns(int fromColumn)
 				MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
 				for (; it != end; ++it)
 				{
-					if (grp != kNewGroupingLabel || it->getGrouping().empty())
-					{
-						std::string alb = it->getAlbum();
-						albums.insert(alb.empty() ? "<Unknown Album>" : std::move(alb));
-					}
+					std::string alb = it->getAlbum();
+					albums.insert(alb.empty() ? "<Unknown Album>" : std::move(alb));
 				}
 			}
 			catch (MPD::Error &) { }
@@ -371,23 +368,42 @@ void GroupingEditor::assignGrouping()
 
 	if (m_active_column == 0)
 	{
-		Statusbar::ScopedLock slock;
-		Statusbar::put() << "New grouping name: ";
-		std::string name = Charset::localeToUtf8(Global::wFooter->prompt());
-		if (!name.empty())
+		if (cur_grp == kNewGroupingLabel)
 		{
-			m_custom_grouping = name;
-			reloadDatabase();
-			for (size_t i = 0; i < m_groupings->size(); ++i)
+			Statusbar::ScopedLock slock;
+			Statusbar::put() << "New grouping name: ";
+			std::string name = Charset::localeToUtf8(Global::wFooter->prompt());
+			if (!name.empty())
 			{
-				if ((*m_groupings)[i].value() == name)
+				m_custom_grouping = name;
+				reloadDatabase();
+				for (size_t i = 0; i < m_groupings->size(); ++i)
 				{
-					m_groupings->highlight(i);
-					m_last_grp_idx = i;
-					syncColumns(0);
-					break;
+					if ((*m_groupings)[i].value() == name)
+					{
+						m_groupings->highlight(i);
+						m_last_grp_idx = i;
+						syncColumns(0);
+						break;
+					}
 				}
 			}
+		}
+		else
+		{
+			std::vector<MPD::Song> songs;
+			try
+			{
+				Mpd.StartSearch(true);
+				Mpd.AddSearch(MPD_TAG_GROUPING, cur_grp);
+				MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
+				for (; it != end; ++it)
+					songs.push_back(std::move(*it));
+				for (const auto &song : songs)
+					Mpd.AddSong(song);
+			}
+			catch (MPD::Error &) { }
+			Statusbar::printf("Added %1% songs from '%2%' to playlist", songs.size(), cur_grp);
 		}
 		return;
 	}
@@ -406,8 +422,7 @@ void GroupingEditor::assignGrouping()
 		Mpd.AddSearch(MPD_TAG_ARTIST, art);
 		MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
 		for (; it != end; ++it)
-			if (cur_grp != kNewGroupingLabel || it->getGrouping().empty())
-				targets.push_back(std::move(*it));
+			targets.push_back(std::move(*it));
 	}
 	else if (m_active_column == 2 && !m_artists->empty() && !m_albums->empty())
 	{
@@ -421,8 +436,7 @@ void GroupingEditor::assignGrouping()
 		Mpd.AddSearch(MPD_TAG_ALBUM, alb == "<Unknown Album>" ? "" : alb);
 		MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
 		for (; it != end; ++it)
-			if (cur_grp != kNewGroupingLabel || it->getGrouping().empty())
-				targets.push_back(std::move(*it));
+			targets.push_back(std::move(*it));
 	}
 	else if (m_active_column == 3 && !m_tracks->empty())
 	{
