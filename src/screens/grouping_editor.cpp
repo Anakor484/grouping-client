@@ -612,11 +612,19 @@ void GroupingEditor::assignGrouping()
 		for (const auto &s : targets)
 		{
 			MPD::MutableSong ms(s);
-			std::string existing = s.getGrouping();
-			if (!existing.empty() && existing != new_grp)
-				ms.setGrouping(existing + " / " + new_grp);
-			else
-				ms.setGrouping(new_grp);
+			std::vector<std::string> groups;
+			unsigned idx = 0;
+			for (std::string g; !(g = s.getGrouping(idx)).empty(); ++idx)
+			{
+				if (std::find(groups.begin(), groups.end(), g) == groups.end())
+					groups.push_back(g);
+			}
+			if (std::find(groups.begin(), groups.end(), new_grp) == groups.end())
+				groups.push_back(new_grp);
+
+			for (unsigned i = 0; i < groups.size(); ++i)
+				ms.setGrouping(groups[i], i);
+			ms.setGrouping("", groups.size());
 			if (Tags::write(ms))
 			{
 				++ok_count;
@@ -656,30 +664,6 @@ void GroupingEditor::assignGrouping()
 	}
 	else
 	{
-		auto removeSingleGroup = [](const std::string &full, const std::string &target) -> std::string {
-			if (full == target)
-				return "";
-			std::vector<std::string> parts;
-			size_t start = 0;
-			while (true)
-			{
-				size_t pos = full.find(" / ", start);
-				std::string token = (pos == std::string::npos) ? full.substr(start) : full.substr(start, pos - start);
-				if (!token.empty() && token != target)
-					parts.push_back(token);
-				if (pos == std::string::npos)
-					break;
-				start = pos + 3;
-			}
-			std::string res;
-			for (size_t i = 0; i < parts.size(); ++i)
-			{
-				if (i > 0) res += " / ";
-				res += parts[i];
-			}
-			return res;
-		};
-
 		Statusbar::printf("Removing '%1%' from %2% files...", cur_grp, targets.size());
 		Global::wFooter->refresh();
 
@@ -689,7 +673,16 @@ void GroupingEditor::assignGrouping()
 		for (const auto &s : targets)
 		{
 			MPD::MutableSong ms(s);
-			ms.setGrouping(removeSingleGroup(s.getGrouping(), cur_grp));
+			std::vector<std::string> groups;
+			unsigned idx = 0;
+			for (std::string g; !(g = s.getGrouping(idx)).empty(); ++idx)
+			{
+				if (g != cur_grp && std::find(groups.begin(), groups.end(), g) == groups.end())
+					groups.push_back(g);
+			}
+			for (unsigned i = 0; i < groups.size(); ++i)
+				ms.setGrouping(groups[i], i);
+			ms.setGrouping("", groups.size());
 			if (Tags::write(ms))
 			{
 				++ok_count;

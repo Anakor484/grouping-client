@@ -70,6 +70,8 @@ size_t FParserWidthOne;
 size_t FParserWidthTwo;
 size_t FParserHeight;
 
+size_t TagCount = 0;
+
 std::list<std::string> Patterns;
 std::string PatternsFile = "patterns.list";
 
@@ -150,7 +152,8 @@ TagEditor::TagEditor() : FParser(0), FParserHelper(0), FParserLegend(0), FParser
 		menu << Charset::utf8ToLocale(menu.drawn()->value());
 	});
 	
-	for (const SongInfo::Metadata *m = SongInfo::Tags; m->Name; ++m)
+	TagCount = 0;
+	for (const SongInfo::Metadata *m = SongInfo::Tags; m->Name; ++m, ++TagCount)
 		TagTypes->addItem(m->Name);
 	TagTypes->addSeparator();
 	TagTypes->addItem("Filename");
@@ -306,11 +309,11 @@ void TagEditor::update()
 		Tags->refresh();
 	}
 	
-	if (w == TagTypes && TagTypes->choice() < 13)
+	if (w == TagTypes && TagTypes->choice() <= TagCount + 1)
 	{
 		Tags->refresh();
 	}
-	else if (TagTypes->choice() >= 13)
+	else if (TagTypes->choice() > TagCount + 1)
 	{
 		Tags->Window::clear();
 		Tags->Window::refresh();
@@ -549,6 +552,7 @@ void TagEditor::runAction()
 		*FParserLegend << "%n - track number\n";
 		*FParserLegend << "%g - genre\n";
 		*FParserLegend << "%c - composer\n";
+		*FParserLegend << "%G - grouping\n";
 		*FParserLegend << "%p - performer\n";
 		*FParserLegend << "%d - disc\n";
 		*FParserLegend << "%C - comment\n\n";
@@ -728,7 +732,7 @@ void TagEditor::runAction()
 		return;
 	}
 
-	if (id < 11)
+	if (id < TagCount)
 	{
 		MPD::Song::GetFunction get = SongInfo::Tags[id].Get;
 		MPD::MutableSong::SetFunction set = SongInfo::Tags[id].Set;
@@ -752,7 +756,7 @@ void TagEditor::runAction()
 	}
 	else
 	{
-		if (id == 12) // filename related options
+		if (id == TagCount + 1) // filename related options
 		{
 			if (w == TagTypes)
 			{
@@ -932,7 +936,7 @@ void TagEditor::nextColumn()
 		w = TagTypes;
 		setHighlightFixes(*TagTypes);
 	}
-	else if (w == TagTypes && TagTypes->choice() < 13 && !Tags->empty())
+	else if (w == TagTypes && TagTypes->choice() <= TagCount + 1 && !Tags->empty())
 	{
 		setHighlightInactiveColumnFixes(*TagTypes);
 		w->refresh();
@@ -1187,9 +1191,9 @@ std::string SongToString(const MPD::MutableSong &s)
 {
 	std::string result;
 	size_t i = myTagEditor->TagTypes->choice();
-	if (i < 11)
+	if (i < TagCount)
 		result = (s.*SongInfo::Tags[i].Get)(0);
-	else if (i == 12)
+	else if (i == TagCount + 1)
 		result = s.getNewName().empty() ? s.getName() : s.getName() + " -> " + s.getNewName();
 	return result.empty() ? Config.empty_tag : result;
 }
