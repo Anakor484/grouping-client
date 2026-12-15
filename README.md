@@ -1,3 +1,49 @@
+# Grouping-Client (ncmpcpp fork)
+
+## Featureful ncurses-based MPD client with native Grouping tag management
+
+**Grouping-Client** (`0.10.2-Anakor`) is an extended fork of [ncmpcpp](https://github.com) by Andrzej Rybczak. It introduces a dedicated workflow to organize, tag, and play your music collection using the `Grouping` metadata tag.
+
+### Key Additions in this Fork
+* **Grouping Editor (Key `9`):** A 4-column view (*Groupings → Album Artists → Albums → Tracks*) to browse and manage groupings.
+* **Batch Tagging:** Select multiple artists, albums, or tracks (`Space`) and assign or remove `Grouping` tags (`Enter`) directly in your audio files, automatically triggering an MPD database update.
+* **Quick Group Playback:** Press `Enter` on any existing grouping in the first column to append all matching tracks to your current playlist.
+* **Session Persistence:** Active playlist groupings are automatically saved on exit and restored when restarting the client.
+* **Smart Album Artist Fallback:** Automatically falls back to the `Artist` tag when `AlbumArtist` is empty in both the Grouping Editor and Media Library.
+
+### Standard Features (inherited from ncmpcpp)
+* Tag editor & tiny tag editor
+* Playlist editor & search engine
+* Media library (2- and 3-column views)
+* Music visualizer
+* Last.fm artist info & lyrics fetcher
+* Classic and alternative user interfaces
+
+### Dependencies
+* C++20 compatible compiler (e.g. GCC >= 10 or Clang >= 11)
+* [boost](https://boost.org) (>= 1.60)
+* [libmpdclient](https://musicpd.org) (>= 2.8)
+* [ncursesw](https://invisible-island.net)
+* [readline](https://case.edu)
+* [curl](https://curl.se)
+* [taglib](https://taglib.org) *(required for the Grouping Editor and Tag Editor to write metadata)*
+
+#### Optional libraries
+* [fftw3](http://fftw.org), for frequency spectrum music visualization mode
+
+### Installation
+1. `cd` to the directory containing the package's source code.
+2. Run `autoreconf -fiv` to generate the `configure` script.
+3. Run `./configure --with-taglib` (optionally add `--enable-visualizer`, `--enable-outputs`, `--enable-clock`).
+4. Run `make` to compile the package.
+5. Run `make install` to install the binary and documentation.
+
+### Configuration Note
+To allow the Grouping Editor to write `Grouping` tags directly into your audio files, make sure `mpd_music_dir` is properly set in your `~/.config/ncmpcpp/config` (or `~/.ncmpcpp/config`) and that your user has write permissions to the music directory.
+
+Detailed generic installation instructions can be found in the `INSTALL` file.
+
+- Original README --------------
 # NCurses Music Player Client (Plus Plus)
 
 ## ncmpcpp – featureful ncurses based MPD client inspired by ncmpc

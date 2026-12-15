@@ -45,7 +45,7 @@ const MPD::Song *currentSong(const BaseScreen *screen)
 void deleteSelectedSongsFromPlaylist(NC::Menu<MPD::Song> &playlist)
 {
 	selectCurrentIfNoneSelected(playlist);
-	boost::optional<int> range_end;
+	boost::optional<int> range_end = boost::none;
 	Mpd.StartCommandsList();
 	for (auto &s : boost::adaptors::reverse(playlist))
 	{

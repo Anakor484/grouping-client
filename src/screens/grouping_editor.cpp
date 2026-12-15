@@ -36,6 +36,7 @@
 #include "mpdpp.h"
 #include "mutable_song.h"
 #include "settings.h"
+#include "status.h"
 #include "statusbar.h"
 #include "tags.h"
 
@@ -107,6 +108,27 @@ void displaySongItem(NC::Menu<MPD::Song> &menu)
 	if (sel)
 		menu << NC::Format::NoBold << NC::Color::End;
 }
+void drawGroupingProgress(size_t current, size_t total, const std::string &msg, short bg_color = COLOR_GREEN)
+{
+	using Global::wFooter;
+	size_t width = wFooter->getWidth();
+	size_t y = wFooter->getHeight() > 1 ? 1 : 0;
+
+	std::string line = msg;
+	if (line.size() < width)
+		line.append(width - line.size(), ' ');
+	else if (line.size() > width)
+		line.resize(width);
+
+	size_t filled = total > 0 ? (current * width) / total : width;
+	if (filled > width)
+		filled = width;
+
+	wFooter->goToXY(0, y);
+	*wFooter << NC::Color(COLOR_BLACK, bg_color) << Charset::utf8ToLocale(line.substr(0, filled))
+	         << NC::Color::End << Charset::utf8ToLocale(line.substr(filled));
+	wFooter->refresh();
+}
 }
 
 GroupingEditor *myGroupingEditor;
@@ -114,6 +136,7 @@ GroupingEditor *myGroupingEditor;
 GroupingEditor::GroupingEditor()
 : m_active_column(0)
 , m_reload_pending(true)
+, m_waiting_for_mpd_update(false)
 , m_last_grp_idx(0)
 , m_last_art_idx(0)
 , m_last_alb_idx(0)
@@ -232,6 +255,24 @@ void GroupingEditor::refresh()
 
 void GroupingEditor::update()
 {
+	if (m_waiting_for_mpd_update)
+	{
+		if (Mpd.getStatus().updateID() == 0)
+		{
+			m_waiting_for_mpd_update = false;
+			m_reload_pending = true;
+			Global::wFooter->clear();
+			Status::Changes::playerState();
+			Status::Changes::elapsedTime(false);
+			Statusbar::print("MPD database update finished.");
+		}
+		else
+		{
+			drawGroupingProgress(1, 1, "Waiting for MPD database update...", COLOR_YELLOW);
+			return;
+		}
+	}
+
 	if (m_reload_pending || m_groupings->empty())
 	{
 		reloadDatabase();
@@ -585,12 +626,14 @@ void GroupingEditor::assignGrouping()
 	if (!is_creating)
 		m_custom_grouping.clear();
 
+	Progressbar::ScopedLock progressbar_lock;
+	Statusbar::ScopedLock statusbar_lock;
+
 	if (is_creating)
 	{
 		std::string new_grp;
 		try
 		{
-			Statusbar::ScopedLock slock;
 			Statusbar::put() << "Set Grouping for " << Charset::utf8ToLocale(scope_label)
 			                 << " (" << targets.size() << " tracks): ";
 			new_grp = Charset::localeToUtf8(Global::wFooter->prompt(Charset::utf8ToLocale(m_custom_grouping)));
@@ -603,14 +646,24 @@ void GroupingEditor::assignGrouping()
 		if (new_grp.empty())
 			return;
 
-		Statusbar::printf("Writing '%1%' to %2% files...", new_grp, targets.size());
-		Global::wFooter->refresh();
-
 		size_t ok_count = 0;
+		size_t current_idx = 0;
 		std::vector<std::string> failed_files;
 		std::set<std::string> dirs;
+
 		for (const auto &s : targets)
 		{
+			++current_idx;
+			if (current_idx == 1 || current_idx % 5 == 0 || current_idx == targets.size())
+			{
+				drawGroupingProgress(
+					current_idx,
+					targets.size(),
+					"Writing '" + new_grp + "' (" + std::to_string(current_idx) + "/" + std::to_string(targets.size()) + ")...",
+					COLOR_GREEN
+				);
+			}
+
 			MPD::MutableSong ms(s);
 			std::vector<std::string> groups;
 			unsigned idx = 0;
@@ -639,19 +692,24 @@ void GroupingEditor::assignGrouping()
 			}
 		}
 
-		if (!failed_files.empty())
-			Statusbar::printf("Warning: Added '%1%' to %2%/%3% files (%4% locked/failed - see error.log)",
-			                  new_grp, ok_count, targets.size(), failed_files.size());
-		else
-			Statusbar::printf("Added '%1%' to %2%/%3% files -> Updating MPD...", new_grp, ok_count, targets.size());
-
 		if (!dirs.empty())
 		{
 			std::string shared_dir = *dirs.begin();
 			for (const auto &d : dirs)
 				shared_dir = getSharedDirectory(shared_dir, d);
 			Mpd.UpdateDirectory(shared_dir);
+			m_waiting_for_mpd_update = true;
+			drawGroupingProgress(1, 1, "Waiting for MPD database update...", COLOR_YELLOW);
 		}
+		else
+		{
+			m_reload_pending = true;
+		}
+
+		if (!failed_files.empty())
+			Statusbar::printf("Warning: Added '%1%' to %2%/%3% files (%4% locked/failed - see error.log)",
+			                  new_grp, ok_count, targets.size(), failed_files.size());
+
 		for (size_t i = 0; i < m_artists->size(); ++i)
 			m_artists->at(i).setSelected(false);
 		for (size_t i = 0; i < m_albums->size(); ++i)
@@ -660,18 +718,27 @@ void GroupingEditor::assignGrouping()
 			m_tracks->at(i).setSelected(false);
 		focusColumn(0);
 		m_custom_grouping = new_grp;
-		m_reload_pending = true;
 	}
 	else
 	{
-		Statusbar::printf("Removing '%1%' from %2% files...", cur_grp, targets.size());
-		Global::wFooter->refresh();
-
 		size_t ok_count = 0;
+		size_t current_idx = 0;
 		std::vector<std::string> failed_files;
 		std::set<std::string> dirs;
+
 		for (const auto &s : targets)
 		{
+			++current_idx;
+			if (current_idx == 1 || current_idx % 5 == 0 || current_idx == targets.size())
+			{
+				drawGroupingProgress(
+					current_idx,
+					targets.size(),
+					"Removing '" + cur_grp + "' (" + std::to_string(current_idx) + "/" + std::to_string(targets.size()) + ")...",
+					COLOR_GREEN
+				);
+			}
+
 			MPD::MutableSong ms(s);
 			std::vector<std::string> groups;
 			unsigned idx = 0;
@@ -697,19 +764,24 @@ void GroupingEditor::assignGrouping()
 			}
 		}
 
-		if (!failed_files.empty())
-			Statusbar::printf("Warning: Removed '%1%' from %2%/%3% files (%4% locked/failed - see error.log)",
-			                  cur_grp, ok_count, targets.size(), failed_files.size());
-		else
-			Statusbar::printf("Removed '%1%' from %2%/%3% files -> Updating MPD...", cur_grp, ok_count, targets.size());
-
 		if (!dirs.empty())
 		{
 			std::string shared_dir = *dirs.begin();
 			for (const auto &d : dirs)
 				shared_dir = getSharedDirectory(shared_dir, d);
 			Mpd.UpdateDirectory(shared_dir);
+			m_waiting_for_mpd_update = true;
+			drawGroupingProgress(1, 1, "Waiting for MPD database update...", COLOR_YELLOW);
 		}
+		else
+		{
+			m_reload_pending = true;
+		}
+
+		if (!failed_files.empty())
+			Statusbar::printf("Warning: Removed '%1%' from %2%/%3% files (%4% locked/failed - see error.log)",
+			                  cur_grp, ok_count, targets.size(), failed_files.size());
+
 		for (size_t i = 0; i < m_artists->size(); ++i)
 			m_artists->at(i).setSelected(false);
 		for (size_t i = 0; i < m_albums->size(); ++i)
@@ -717,6 +789,5 @@ void GroupingEditor::assignGrouping()
 		for (size_t i = 0; i < m_tracks->size(); ++i)
 			m_tracks->at(i).setSelected(false);
 		focusColumn(0);
-		m_reload_pending = true;
 	}
 }

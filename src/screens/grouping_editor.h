@@ -70,6 +70,7 @@ private:
 
 	size_t m_active_column;
 	bool m_reload_pending;
+	bool m_waiting_for_mpd_update;
 	std::string m_custom_grouping;
 
 	size_t m_last_grp_idx;

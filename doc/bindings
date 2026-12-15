@@ -549,3 +549,6 @@
 #def_key "q"
 #  quit
 #
+
+#def_key "9"
+#  show_grouping_editor

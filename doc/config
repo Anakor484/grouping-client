@@ -33,6 +33,7 @@
 #
 ## Needed for tag editor and file operations to work.
 ##
+# Note: Required by the Tag Editor and Grouping Editor (key 9) to write metadata tags.
 #mpd_music_dir = ~/music
 #
 #mpd_crossfade_time = 5

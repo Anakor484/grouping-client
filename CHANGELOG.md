@@ -1,3 +1,12 @@
+# Grouping-Client 0.10.2-Anakor (2026-??-??)
+* Fork of ncmpcpp 0.10.2 adding native `Grouping` tag management and playback workflows.
+* Add **Grouping editor** screen (bound to key `9` by default) with a 4-column layout (Groupings, Album Artists, Albums, Tracks).
+* Support batch-assigning and removing `Grouping` tags directly in audio files via TagLib, followed by automatic MPD database updates.
+* Support adding all songs of a selected grouping directly to the current playlist.
+* Add persistence for active playlist groupings across sessions (saved on exit, restored on startup).
+* Improve `Album Artist` handling in Media Library and Grouping Editor to seamlessly fall back to `Artist` when `AlbumArtist` is unset.
+* Update C++ language standard requirement to C++20 (`-std=c++20`).
+
 # ncmpcpp-0.10.2 (2025-??-??)
 * Update lyrics fetchers.
 * Add support for hexadecimal HTML escape codes.
