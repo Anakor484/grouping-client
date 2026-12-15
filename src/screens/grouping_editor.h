@@ -55,7 +55,7 @@ struct GroupingEditor: Screen<NC::Window *>, Tabbable, HasColumns
 
 	void requestUpdate() { m_reload_pending = true; }
 	void reloadDatabase();
-	void toggleTrackSelection();
+	void toggleSelection();
 	void assignGrouping();
 
 private:

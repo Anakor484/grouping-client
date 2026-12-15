@@ -27,6 +27,16 @@ void displayStringItem(NC::Menu<std::string> &menu)
 	menu << Charset::utf8ToLocale(menu.drawn()->value());
 }
 
+void displayAlbumItem(NC::Menu<std::string> &menu)
+{
+	bool sel = menu.drawn()->isSelected();
+	if (sel)
+		menu << NC::Color::Yellow << NC::Format::Bold << "* ";
+	menu << Charset::utf8ToLocale(menu.drawn()->value());
+	if (sel)
+		menu << NC::Format::NoBold << NC::Color::End;
+}
+
 void displaySongItem(NC::Menu<MPD::Song> &menu)
 {
 	bool sel = menu.drawn()->isSelected();
@@ -60,6 +70,7 @@ GroupingEditor::GroupingEditor()
 		(*mp)->centeredCursor(Config.centered_cursor);
 		(*mp)->setItemDisplayer(displayStringItem);
 	}
+	m_albums->setItemDisplayer(displayAlbumItem);
 
 	m_tracks = new NC::Menu<MPD::Song>(0, MainStartY, 10, MainHeight, "", Config.main_color, NC::Border());
 	m_tracks->setHighlighting(true);
@@ -337,10 +348,7 @@ void GroupingEditor::syncColumns(int fromColumn)
 				Mpd.AddSearch(MPD_TAG_ALBUM, alb == "<Unknown Album>" ? "" : alb);
 				MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
 				for (; it != end; ++it)
-				{
-					if (grp != kNewGroupingLabel || it->getGrouping().empty())
-						m_tracks->addItem(std::move(*it));
-				}
+					m_tracks->addItem(std::move(*it));
 			}
 			catch (MPD::Error &) { }
 		}
@@ -349,15 +357,24 @@ void GroupingEditor::syncColumns(int fromColumn)
 	refresh();
 }
 
-void GroupingEditor::toggleTrackSelection()
+void GroupingEditor::toggleSelection()
 {
-	if (m_active_column != 3 || m_tracks->empty())
-		return;
-	size_t cur = m_tracks->choice();
-	m_tracks->at(cur).setSelected(!m_tracks->at(cur).isSelected());
-	if (cur + 1 < m_tracks->size())
-		m_tracks->highlight(cur + 1);
-	refresh();
+	if (m_active_column == 2 && !m_albums->empty())
+	{
+		size_t cur = m_albums->choice();
+		m_albums->at(cur).setSelected(!m_albums->at(cur).isSelected());
+		if (cur + 1 < m_albums->size())
+			m_albums->highlight(cur + 1);
+		refresh();
+	}
+	else if (m_active_column == 3 && !m_tracks->empty())
+	{
+		size_t cur = m_tracks->choice();
+		m_tracks->at(cur).setSelected(!m_tracks->at(cur).isSelected());
+		if (cur + 1 < m_tracks->size())
+			m_tracks->highlight(cur + 1);
+		refresh();
+	}
 }
 
 void GroupingEditor::assignGrouping()
@@ -371,9 +388,18 @@ void GroupingEditor::assignGrouping()
 	{
 		if (cur_grp == kNewGroupingLabel)
 		{
-			Statusbar::ScopedLock slock;
-			Statusbar::put() << "New grouping name: ";
-			std::string name = Charset::localeToUtf8(Global::wFooter->prompt());
+			std::string name;
+			try
+			{
+				Statusbar::ScopedLock slock;
+				Statusbar::put() << "New grouping name: ";
+				name = Charset::localeToUtf8(Global::wFooter->prompt());
+			}
+			catch (NC::PromptAborted &)
+			{
+				Statusbar::print("Aborted");
+				return;
+			}
 			if (!name.empty())
 			{
 				m_custom_grouping = name;
@@ -434,16 +460,34 @@ void GroupingEditor::assignGrouping()
 	else if (m_active_column == 2 && !m_artists->empty() && !m_albums->empty())
 	{
 		const std::string &art = m_artists->current()->value();
-		const std::string &alb = m_albums->current()->value();
-		scope_label = "Album '" + alb + "'";
-		Mpd.StartSearch(true);
-		if (cur_grp != kNewGroupingLabel)
-			Mpd.AddSearch(MPD_TAG_GROUPING, cur_grp);
-		Mpd.AddSearch(MPD_TAG_ARTIST, art);
-		Mpd.AddSearch(MPD_TAG_ALBUM, alb == "<Unknown Album>" ? "" : alb);
-		MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
-		for (; it != end; ++it)
-			targets.push_back(std::move(*it));
+		std::vector<std::string> selected_albums;
+		for (size_t i = 0; i < m_albums->size(); ++i)
+		{
+			if (m_albums->at(i).isSelected())
+				selected_albums.push_back(m_albums->at(i).value());
+		}
+		if (!selected_albums.empty())
+		{
+			scope_label = std::to_string(selected_albums.size()) + " selected albums";
+		}
+		else
+		{
+			const std::string &alb = m_albums->current()->value();
+			scope_label = "Album '" + alb + "'";
+			selected_albums.push_back(alb);
+		}
+
+		for (const auto &alb : selected_albums)
+		{
+			Mpd.StartSearch(true);
+			if (cur_grp != kNewGroupingLabel)
+				Mpd.AddSearch(MPD_TAG_GROUPING, cur_grp);
+			Mpd.AddSearch(MPD_TAG_ARTIST, art);
+			Mpd.AddSearch(MPD_TAG_ALBUM, alb == "<Unknown Album>" ? "" : alb);
+			MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
+			for (; it != end; ++it)
+				targets.push_back(std::move(*it));
+		}
 	}
 	else if (m_active_column == 3 && !m_tracks->empty())
 	{
@@ -474,14 +518,23 @@ void GroupingEditor::assignGrouping()
 	if (is_creating)
 	{
 		std::string new_grp;
+		try
 		{
 			Statusbar::ScopedLock slock;
 			Statusbar::put() << "Set Grouping for " << Charset::utf8ToLocale(scope_label)
 			                 << " (" << targets.size() << " tracks): ";
 			new_grp = Charset::localeToUtf8(Global::wFooter->prompt(Charset::utf8ToLocale(m_custom_grouping)));
 		}
+		catch (NC::PromptAborted &)
+		{
+			Statusbar::print("Aborted");
+			return;
+		}
 		if (new_grp.empty())
 			return;
+
+		Statusbar::printf("Writing '%1%' to %2% files...", new_grp, targets.size());
+		Global::wFooter->refresh();
 
 		size_t ok_count = 0;
 		std::set<std::string> dirs;
@@ -504,6 +557,8 @@ void GroupingEditor::assignGrouping()
 		Statusbar::printf("Added '%1%' to %2%/%3% files -> Updating MPD...", new_grp, ok_count, targets.size());
 		for (const auto &d : dirs)
 			Mpd.UpdateDirectory(d);
+		for (size_t i = 0; i < m_albums->size(); ++i)
+			m_albums->at(i).setSelected(false);
 		for (size_t i = 0; i < m_tracks->size(); ++i)
 			m_tracks->at(i).setSelected(false);
 		focusColumn(0);
@@ -536,6 +591,9 @@ void GroupingEditor::assignGrouping()
 			return res;
 		};
 
+		Statusbar::printf("Removing '%1%' from %2% files...", cur_grp, targets.size());
+		Global::wFooter->refresh();
+
 		size_t ok_count = 0;
 		std::set<std::string> dirs;
 		for (const auto &s : targets)
@@ -553,6 +611,8 @@ void GroupingEditor::assignGrouping()
 		Statusbar::printf("Removed '%1%' from %2%/%3% files -> Updating MPD...", cur_grp, ok_count, targets.size());
 		for (const auto &d : dirs)
 			Mpd.UpdateDirectory(d);
+		for (size_t i = 0; i < m_albums->size(); ++i)
+			m_albums->at(i).setSelected(false);
 		for (size_t i = 0; i < m_tracks->size(); ++i)
 			m_tracks->at(i).setSelected(false);
 		focusColumn(0);

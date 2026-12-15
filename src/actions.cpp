@@ -643,7 +643,7 @@ void AddItemToPlaylist::run()
 {
 	if (myScreen == myGroupingEditor)
 	{
-		myGroupingEditor->toggleTrackSelection();
+		myGroupingEditor->toggleSelection();
 		return;
 	}
 	bool success = m_hs->addItemToPlaylist(false);
