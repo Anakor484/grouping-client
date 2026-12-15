@@ -1,3 +1,7 @@
+* Added cross-platform MPD playcount background services in extras/:
+  - Linux systemd daemon (extras/playcount-daemon-linux/) using Python 3 standard library and MPD's idle protocol.
+  - Windows background service (extras/playcount-service-windows/) for tracking plays via MPD stickers.
+
 # Grouping-Client 0.10.2-Anakor (2026-??-??)
 * Fork of ncmpcpp 0.10.2 adding native `Grouping` tag management and playback workflows.
 * Add **Grouping editor** screen (bound to key `9` by default) with a 4-column layout (Groupings, Album Artists, Albums, Tracks).
