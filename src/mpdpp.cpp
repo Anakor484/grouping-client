@@ -919,4 +919,40 @@ void Connection::checkErrors() const
 	checkConnectionErrors(m_connection.get());
 }
 
+
+std::string Connection::getSticker(const std::string &type, const std::string &uri, const std::string &name)
+{
+	prechecksNoCommandsList();
+	if (!mpd_send_sticker_get(m_connection.get(), type.c_str(), uri.c_str(), name.c_str()))
+	{
+		mpd_connection_clear_error(m_connection.get());
+		return "";
+	}
+
+	std::string result;
+	struct mpd_pair *sticker = mpd_recv_sticker(m_connection.get());
+	if (sticker)
+	{
+		result = sticker->value;
+		mpd_return_sticker(m_connection.get(), sticker);
+	}
+	mpd_response_finish(m_connection.get());
+	mpd_connection_clear_error(m_connection.get());
+	return result;
+}
+
+void Connection::setSticker(const std::string &type, const std::string &uri, const std::string &name, const std::string &value)
+{
+	prechecksNoCommandsList();
+	mpd_run_sticker_set(m_connection.get(), type.c_str(), uri.c_str(), name.c_str(), value.c_str());
+	checkErrors();
+}
+
+void Connection::deleteSticker(const std::string &type, const std::string &uri, const std::string &name)
+{
+	prechecksNoCommandsList();
+	if (!mpd_run_sticker_delete(m_connection.get(), type.c_str(), uri.c_str(), name.c_str()))
+		mpd_connection_clear_error(m_connection.get());
+}
+
 }

@@ -613,21 +613,29 @@ void SlaveScreen::run()
 
 bool VolumeUp::canBeRun()
 {
+	if (myScreen == mySongInfo && mySongInfo->isRatingSelected())
+		return true;
 	return Status::State::volume() >= 0;
 }
 
 void VolumeUp::run()
 {
+	if (myScreen == mySongInfo && mySongInfo->changeRating(1))
+		return;
 	Mpd.ChangeVolume(static_cast<int>(Config.volume_change_step));
 }
 
 bool VolumeDown::canBeRun()
 {
+	if (myScreen == mySongInfo && mySongInfo->isRatingSelected())
+		return true;
 	return Status::State::volume() >= 0;
 }
 
 void VolumeDown::run()
 {
+	if (myScreen == mySongInfo && mySongInfo->changeRating(-1))
+		return;
 	Mpd.ChangeVolume(-static_cast<int>(Config.volume_change_step));
 }
 

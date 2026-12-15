@@ -1,6 +1,8 @@
 /***************************************************************************
  *   Copyright (C) 2008-2021 by Andrzej Rybczak                            *
  *   andrzej@rybczak.net                                                   *
+ *   Copyright (C) 2026 by Frank Ambacher                                  *
+ *   anakor@gmx.net                                                        *
  *                                                                         *
  *   This program is free software; you can redistribute it and/or modify  *
  *   it under the terms of the GNU General Public License as published by  *
@@ -22,10 +24,11 @@
 #define NCMPCPP_SONG_INFO_H
 
 #include "interfaces.h"
+#include "curses/menu_impl.h"
 #include "mutable_song.h"
 #include "screens/screen.h"
 
-struct SongInfo: Screen<NC::Scrollpad>, Tabbable
+struct SongInfo: Screen<NC::Menu<NC::Buffer>>, Tabbable
 {
 	struct Metadata
 	{
@@ -33,29 +36,35 @@ struct SongInfo: Screen<NC::Scrollpad>, Tabbable
 		MPD::Song::GetFunction Get;
 		MPD::MutableSong::SetFunction Set;
 	};
-	
+
 	SongInfo();
-	
-	// Screen<NC::Scrollpad> implementation
+
 	virtual void switchTo() override;
 	virtual void resize() override;
-	
+
 	virtual std::wstring title() override;
 	virtual ScreenType type() override { return ScreenType::SongInfo; }
-	
+
 	virtual void update() override { }
-	
+
 	virtual bool isLockable() override { return false; }
 	virtual bool isMergable() override { return true; }
-	
-	// private members
+
+	bool isRatingSelected() const;
+	bool changeRating(int delta);
+
 	static const Metadata Tags[];
-	
+
 private:
 	void PrepareSong(const MPD::Song &s);
+	NC::Buffer formatRatingLine(int rating) const;
+	void updateRatingRow();
+
+	MPD::Song m_song;
+	int m_rating = 0;
+	size_t m_rating_row = std::string::npos;
 };
 
 extern SongInfo *mySongInfo;
 
 #endif // NCMPCPP_SONG_INFO_H
-
