@@ -1,6 +1,7 @@
 /***************************************************************************
  *   Copyright (C) 2008-2021 by Andrzej Rybczak                            *
  *   andrzej@rybczak.net                                                   *
+ *   Copyright (C) 2026 by Frank Ambacher                                  *
  *                                                                         *
  *   This program is free software; you can redistribute it and/or modify  *
  *   it under the terms of the GNU General Public License as published by  *
@@ -500,6 +501,7 @@ struct Connection
 	void Connect();
 	bool Connected() const;
 	void Disconnect();
+	std::string getSticker(const std::string &type, const std::string &uri, const std::string &name);
 	
 	const std::string &GetHostname() { return m_host; }
 	int GetPort() { return m_port; }
