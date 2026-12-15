@@ -8,6 +8,7 @@ ncmpcpp_SOURCES = \
 	screens/help.cpp \
 	screens/lastfm.cpp \
 	screens/lyrics.cpp \
+	screens/grouping_editor.cpp \
 	screens/media_library.cpp \
 	screens/outputs.cpp \
 	screens/playlist.cpp \
@@ -70,6 +71,7 @@ noinst_HEADERS = \
 	screens/help.h \
 	screens/lastfm.h \
 	screens/lyrics.h \
+	screens/grouping_editor.h \
 	screens/media_library.h \
 	screens/outputs.h \
 	screens/playlist_editor.h \

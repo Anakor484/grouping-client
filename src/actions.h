@@ -156,6 +156,7 @@ enum class Type
 	ChangeBrowseMode,
 	ShowSearchEngine,
 	ResetSearchEngine,
+	ShowGroupingEditor,
 	ShowMediaLibrary,
 	ToggleMediaLibraryColumnsMode,
 	ShowPlaylistEditor,
@@ -1345,6 +1346,14 @@ struct ResetSearchEngine: BaseAction
 {
 	ResetSearchEngine(): BaseAction(Type::ResetSearchEngine, "reset_search_engine") { }
 	
+private:
+	virtual bool canBeRun() override;
+	virtual void run() override;
+};
+
+struct ShowGroupingEditor: BaseAction
+{
+	ShowGroupingEditor(): BaseAction(Type::ShowGroupingEditor, "show_grouping_editor") { }
 private:
 	virtual bool canBeRun() override;
 	virtual void run() override;

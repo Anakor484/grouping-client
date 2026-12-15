@@ -587,6 +587,8 @@ void BindingsConfiguration::generateDefaults()
 		bind(k, Actions::Type::ShowTagEditor);
 	if (notBound(k = stringToKey("7")))
 		bind(k, Actions::Type::ShowOutputs);
+	if (notBound(k = stringToKey("9")))
+		bind(k, Actions::Type::ShowGroupingEditor);
 	if (notBound(k = stringToKey("8")))
 		bind(k, Actions::Type::ShowVisualizer);
 	if (notBound(k = stringToKey("=")))

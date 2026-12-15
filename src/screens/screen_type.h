@@ -35,6 +35,7 @@ enum class ScreenType {
 	Help,
 	Lastfm,
 	Lyrics,
+	GroupingEditor,
 	MediaLibrary,
 #	ifdef ENABLE_OUTPUTS
 	Outputs,

@@ -156,6 +156,7 @@ void write_bindings(NC::Scrollpad &w)
 	key(w, Type::ShowBrowser, "Show browser");
 	key(w, Type::ShowSearchEngine, "Show search engine");
 	key(w, Type::ShowMediaLibrary, "Show media library");
+	key(w, Type::ShowGroupingEditor, "Show grouping editor");
 	key(w, Type::ShowPlaylistEditor, "Show playlist editor");
 #	ifdef HAVE_TAGLIB_H
 	key(w, Type::ShowTagEditor, "Show tag editor");

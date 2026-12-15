@@ -45,6 +45,7 @@
 #include "screens/browser.h"
 #include "screens/clock.h"
 #include "screens/help.h"
+#include "screens/grouping_editor.h"
 #include "screens/media_library.h"
 #include "screens/lastfm.h"
 #include "screens/lyrics.h"
@@ -130,6 +131,7 @@ void initializeScreens()
 	myPlaylist = new Playlist;
 	myBrowser = new Browser;
 	mySearcher = new SearchEngine;
+	myGroupingEditor = new GroupingEditor;
 	myLibrary = new MediaLibrary;
 	myPlaylistEditor = new PlaylistEditor;
 	myLyrics = new Lyrics;
@@ -2619,6 +2621,16 @@ void ResetSearchEngine::run()
 	mySearcher->reset();
 }
 
+bool ShowGroupingEditor::canBeRun()
+{
+	return myScreen != myGroupingEditor;
+}
+
+void ShowGroupingEditor::run()
+{
+	myGroupingEditor->switchTo();
+}
+
 bool ShowMediaLibrary::canBeRun()
 {
 	return myScreen != myLibrary
@@ -2878,6 +2890,7 @@ void populateActions()
 	insert_action(new Actions::ChangeBrowseMode());
 	insert_action(new Actions::ShowSearchEngine());
 	insert_action(new Actions::ResetSearchEngine());
+	insert_action(new Actions::ShowGroupingEditor());
 	insert_action(new Actions::ShowMediaLibrary());
 	insert_action(new Actions::ToggleMediaLibraryColumnsMode());
 	insert_action(new Actions::ShowPlaylistEditor());
@@ -3115,7 +3128,11 @@ void listsChangeFinisher()
 #	endif // HAVE_TAGLIB_H
 	   )
 	{
-		if (myScreen->activeWindow() == &myLibrary->Tags)
+		if (myScreen == myGroupingEditor)
+	{
+		myGroupingEditor->assignGrouping();
+	}
+	else if (myScreen->activeWindow() == &myLibrary->Tags)
 		{
 			myLibrary->Albums.clear();
 			myLibrary->Albums.refresh();

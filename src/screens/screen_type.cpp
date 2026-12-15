@@ -26,6 +26,7 @@
 #include "screens/help.h"
 #include "screens/lastfm.h"
 #include "screens/lyrics.h"
+#include "screens/grouping_editor.h"
 #include "screens/media_library.h"
 #include "screens/outputs.h"
 #include "screens/playlist.h"
@@ -55,6 +56,8 @@ std::string screenTypeToString(ScreenType st)
 		return "last_fm";
 	case ScreenType::Lyrics:
 		return "lyrics";
+	case ScreenType::GroupingEditor:
+		return "grouping_editor";
 	case ScreenType::MediaLibrary:
 		return "media_library";
 #ifdef ENABLE_OUTPUTS
@@ -103,6 +106,8 @@ ScreenType stringtoStartupScreenType(const std::string &s)
 #	endif // ENABLE_CLOCK
 	else if (s == "help")
 		result = ScreenType::Help;
+	else if (s == "grouping_editor")
+		result = ScreenType::GroupingEditor;
 	else if (s == "media_library")
 		result = ScreenType::MediaLibrary;
 #	ifdef ENABLE_OUTPUTS
@@ -171,6 +176,8 @@ BaseScreen *toScreen(ScreenType st)
 			return myLastfm;
 		case ScreenType::Lyrics:
 			return myLyrics;
+		case ScreenType::GroupingEditor:
+			return myGroupingEditor;
 		case ScreenType::MediaLibrary:
 			return myLibrary;
 #		ifdef ENABLE_OUTPUTS
