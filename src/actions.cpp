@@ -662,9 +662,14 @@ bool PlayItem::canBeRun()
 
 void PlayItem::run()
 {
-	bool success = m_hs->addItemToPlaylist(true);
+	bool play = (myScreen == myPlaylist) || (Status::State::player() != MPD::psPlay);
+	bool success = m_hs->addItemToPlaylist(play);
 	if (success)
+	{
+		if (!play)
+			myScreen->scroll(NC::Scroll::Down);
 		listsChangeFinisher();
+	}
 }
 
 bool DeletePlaylistItems::canBeRun()

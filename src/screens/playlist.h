@@ -86,6 +86,8 @@ struct Playlist: Screen<SongMenu>, Filterable, HasSongs, Searchable, Tabbable
 	void addActiveGrouping(const std::string &grouping);
 	void clearActiveGroupings();
 	void pruneActiveGroupings();
+	void saveActiveGroupings() const;
+	void loadActiveGroupings();
 	
 	void reloadTotalLength() { m_reload_total_length = true; }
 	void reloadRemaining() { m_reload_remaining = true; }

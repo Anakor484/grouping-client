@@ -1,6 +1,8 @@
 /***************************************************************************
  *   Copyright (C) 2008-2021 by Andrzej Rybczak                            *
  *   andrzej@rybczak.net                                                   *
+ *   Copyright (C) 2026 by Frank Ambacher                                  *
+ *   anakor@gmx.net                                                        *
  *                                                                         *
  *   This program is free software; you can redistribute it and/or modify  *
  *   it under the terms of the GNU General Public License as published by  *
@@ -70,6 +72,8 @@ void sighandler(int sig)
 
 void do_at_exit()
 {
+	if (myPlaylist != nullptr)
+		myPlaylist->saveActiveGroupings();
 	// restore old cerr & clog buffers
 	std::cerr.rdbuf(cerr_buffer);
 	std::clog.rdbuf(clog_buffer);
@@ -122,6 +126,7 @@ int main(int argc, char **argv)
 	
 	Actions::setWindowsDimensions();
 	Actions::initializeScreens();
+	myPlaylist->loadActiveGroupings();
 	
 	wHeader = new NC::Window(0, 0, COLS, Actions::HeaderHeight, "", Config.header_color, NC::Border());
 	if (Config.header_visibility || Config.design == Design::Alternative)

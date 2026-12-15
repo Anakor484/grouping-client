@@ -1,0 +1,4 @@
+Grundsätzlich in geänderten Dateien das Copyright eintragen Name Frank Ambacher Email anakor@gmx.net
+
+- Keine Ansicht wertet Album Artist aus. Das würde Listeneinträge erheblich reduzieren. foobar macht das so, das es
+  Album Artist liest und prüft ob es leer ist. Wenn das der Fall ist, wird Artist gelesen.

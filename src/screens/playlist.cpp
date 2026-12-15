@@ -24,7 +24,9 @@
 #include <iomanip>
 #include <iomanip>
 #include <boost/date_time/posix_time/posix_time.hpp>
+#include <fstream>
 #include <sstream>
+#include <boost/filesystem/operations.hpp>
 
 #include "curses/menu_impl.h"
 #include "display.h"
@@ -373,6 +375,7 @@ void Playlist::addActiveGrouping(const std::string &grouping)
 	{
 		m_active_groupings.push_back(grouping);
 		m_scroll_begin = 0;
+		saveActiveGroupings();
 	}
 }
 
@@ -382,6 +385,7 @@ void Playlist::clearActiveGroupings()
 	{
 		m_active_groupings.clear();
 		m_scroll_begin = 0;
+		saveActiveGroupings();
 	}
 }
 
@@ -411,7 +415,43 @@ void Playlist::pruneActiveGroupings()
 	{
 		m_active_groupings.erase(it, m_active_groupings.end());
 		m_scroll_begin = 0;
+		saveActiveGroupings();
 	}
+}
+
+void Playlist::saveActiveGroupings() const
+{
+	std::string path = Config.ncmpcpp_directory + "lastlist";
+	if (m_active_groupings.empty())
+	{
+		boost::system::error_code ec;
+		boost::filesystem::remove(path, ec);
+		return;
+	}
+
+	std::ofstream out(path, std::ios::trunc);
+	if (out.is_open())
+	{
+		for (const auto &grp : m_active_groupings)
+			out << grp << '\n';
+	}
+}
+
+void Playlist::loadActiveGroupings()
+{
+	std::string path = Config.ncmpcpp_directory + "lastlist";
+	std::ifstream in(path);
+	if (!in.is_open())
+		return;
+
+	m_active_groupings.clear();
+	std::string line;
+	while (std::getline(in, line))
+	{
+		if (!line.empty())
+			m_active_groupings.push_back(line);
+	}
+	m_scroll_begin = 0;
 }
 
 namespace {
