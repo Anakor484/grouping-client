@@ -1,0 +1,13 @@
+[Unit]
+Description=MPD Playcount Daemon for Grouping-Client
+After=network-online.target mpd.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/mpd-playcount-daemon.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

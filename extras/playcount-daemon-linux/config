@@ -1,0 +1,11 @@
+# MPD-playcount config
+
+[mpd]
+host = yourHost.yourDomain.net       # Host where MPD is running 
+port = 6600
+password =
+
+[rules]
+# Counts a track after 60 seconds playing or 30% of the song
+min_percent = 0.3
+max_seconds = 60
