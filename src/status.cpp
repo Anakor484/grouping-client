@@ -458,8 +458,11 @@ void Status::Changes::playlist(unsigned previous_version)
 		}
 	}
 
+	myPlaylist->pruneActiveGroupings();
 	myPlaylist->reloadTotalLength();
 	myPlaylist->reloadRemaining();
+	if (isVisible(myPlaylist))
+		drawHeader();
 
 	// When we're in multi-column screens, it might happen that songs visible on
 	// the screen are added, but they will not be immediately marked as such

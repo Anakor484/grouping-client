@@ -52,6 +52,7 @@ namespace {
 
 std::string songToString(const MPD::Song &s);
 bool playlistEntryMatcher(const Regex::Regex &rx, const MPD::Song &s);
+bool songHasGrouping(const MPD::Song &s, const std::string &target);
 
 }
 
@@ -120,7 +121,21 @@ std::wstring Playlist::title()
 	}
 	if (m_reload_total_length || m_reload_remaining)
 		m_stats = getTotalLength();
-	result += Scroller(ToWString(m_stats), m_scroll_begin, COLS-result.length()-(Config.design == Design::Alternative ? 2 : Global::VolumeState.length()));
+
+	std::string header_info = m_stats;
+	if (!m_active_groupings.empty())
+	{
+		header_info += " [";
+		for (size_t i = 0; i < m_active_groupings.size(); ++i)
+		{
+			if (i > 0)
+				header_info += ", ";
+			header_info += m_active_groupings[i];
+		}
+		header_info += "]";
+	}
+
+	result += Scroller(ToWString(header_info), m_scroll_begin, COLS-result.length()-(Config.design == Design::Alternative ? 2 : Global::VolumeState.length()));
 	return result;
 }
 
@@ -350,6 +365,55 @@ void Playlist::unregisterSong(const MPD::Song &s)
 		--it->second;
 }
 
+void Playlist::addActiveGrouping(const std::string &grouping)
+{
+	if (grouping.empty())
+		return;
+	if (std::find(m_active_groupings.begin(), m_active_groupings.end(), grouping) == m_active_groupings.end())
+	{
+		m_active_groupings.push_back(grouping);
+		m_scroll_begin = 0;
+	}
+}
+
+void Playlist::clearActiveGroupings()
+{
+	if (!m_active_groupings.empty())
+	{
+		m_active_groupings.clear();
+		m_scroll_begin = 0;
+	}
+}
+
+void Playlist::pruneActiveGroupings()
+{
+	if (m_active_groupings.empty())
+		return;
+
+	ScopedUnfilteredMenu<MPD::Song> sunfilter(ReapplyFilter::No, w);
+	if (w.empty())
+	{
+		clearActiveGroupings();
+		return;
+	}
+
+	auto it = std::remove_if(m_active_groupings.begin(), m_active_groupings.end(),
+		[this](const std::string &grp) {
+			for (const auto &item : w)
+			{
+				if (songHasGrouping(item.value(), grp))
+					return false;
+			}
+			return true;
+		});
+
+	if (it != m_active_groupings.end())
+	{
+		m_active_groupings.erase(it, m_active_groupings.end());
+		m_scroll_begin = 0;
+	}
+}
+
 namespace {
 
 std::string songToString(const MPD::Song &s)
@@ -369,6 +433,32 @@ std::string songToString(const MPD::Song &s)
 bool playlistEntryMatcher(const Regex::Regex &rx, const MPD::Song &s)
 {
 	return Regex::search(songToString(s), rx, Config.ignore_diacritics);
+}
+
+bool songHasGrouping(const MPD::Song &s, const std::string &target)
+{
+	for (unsigned idx = 0; ; ++idx)
+	{
+		std::string tag = s.getGrouping(idx);
+		if (tag.empty())
+			break;
+		if (tag == target)
+			return true;
+		size_t start = 0;
+		while (true)
+		{
+			size_t pos = tag.find(';', start);
+			std::string token = (pos == std::string::npos) ? tag.substr(start) : tag.substr(start, pos - start);
+			size_t first = token.find_first_not_of(' ');
+			size_t last = token.find_last_not_of(' ');
+			if (first != std::string::npos && token.substr(first, last - first + 1) == target)
+				return true;
+			if (pos == std::string::npos)
+				break;
+			start = pos + 1;
+		}
+	}
+	return false;
 }
 
 }

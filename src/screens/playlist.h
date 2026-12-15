@@ -1,6 +1,8 @@
 /***************************************************************************
  *   Copyright (C) 2008-2021 by Andrzej Rybczak                            *
  *   andrzej@rybczak.net                                                   *
+ *   Copyright (C) 2026 by Frank Ambacher                                  *
+ *   anakor@gmx.net                                                        *
  *                                                                         *
  *   This program is free software; you can redistribute it and/or modify  *
  *   it under the terms of the GNU General Public License as published by  *
@@ -22,7 +24,9 @@
 #define NCMPCPP_PLAYLIST_H
 
 #include <boost/date_time/posix_time/posix_time_types.hpp>
+#include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "interfaces.h"
 #include "regex_filter.h"
@@ -78,6 +82,10 @@ struct Playlist: Screen<SongMenu>, Filterable, HasSongs, Searchable, Tabbable
 	bool checkForSong(const MPD::Song &s);
 	void registerSong(const MPD::Song &s);
 	void unregisterSong(const MPD::Song &s);
+
+	void addActiveGrouping(const std::string &grouping);
+	void clearActiveGroupings();
+	void pruneActiveGroupings();
 	
 	void reloadTotalLength() { m_reload_total_length = true; }
 	void reloadRemaining() { m_reload_remaining = true; }
@@ -88,6 +96,7 @@ private:
 	std::string m_stats;
 	
 	std::unordered_map<MPD::Song, int, MPD::Song::Hash> m_song_refs;
+	std::vector<std::string> m_active_groupings;
 	
 	size_t m_total_length;;
 	size_t m_remaining_time;

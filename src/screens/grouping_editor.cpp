@@ -1,4 +1,5 @@
 #include "screens/grouping_editor.h"
+#include "screens/playlist.h"
 #include "curses/menu_impl.h"
 #include "screens/screen_switcher.h"
 #include "title.h"
@@ -399,8 +400,14 @@ void GroupingEditor::assignGrouping()
 				MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
 				for (; it != end; ++it)
 					songs.push_back(std::move(*it));
-				for (const auto &song : songs)
-					Mpd.AddSong(song);
+				if (!songs.empty())
+				{
+					Mpd.StartCommandsList();
+					for (const auto &song : songs)
+						Mpd.AddSong(song);
+					Mpd.CommitCommandsList();
+					myPlaylist->addActiveGrouping(cur_grp);
+				}
 			}
 			catch (MPD::Error &) { }
 			Statusbar::printf("Added %1% songs from '%2%' to playlist", songs.size(), cur_grp);
@@ -497,6 +504,9 @@ void GroupingEditor::assignGrouping()
 		Statusbar::printf("Added '%1%' to %2%/%3% files -> Updating MPD...", new_grp, ok_count, targets.size());
 		for (const auto &d : dirs)
 			Mpd.UpdateDirectory(d);
+		for (size_t i = 0; i < m_tracks->size(); ++i)
+			m_tracks->at(i).setSelected(false);
+		focusColumn(0);
 		m_custom_grouping = new_grp;
 		m_reload_pending = true;
 	}
@@ -543,6 +553,9 @@ void GroupingEditor::assignGrouping()
 		Statusbar::printf("Removed '%1%' from %2%/%3% files -> Updating MPD...", cur_grp, ok_count, targets.size());
 		for (const auto &d : dirs)
 			Mpd.UpdateDirectory(d);
+		for (size_t i = 0; i < m_tracks->size(); ++i)
+			m_tracks->at(i).setSelected(false);
+		focusColumn(0);
 		m_reload_pending = true;
 	}
 }
