@@ -582,6 +582,7 @@ struct Connection
 	void AddSearchAny(const std::string &str) const;
 	void AddSearchURI(const std::string &str) const;
 	SongIterator CommitSearchSongs();
+	StringIterator CommitSearchTags(mpd_tag_type type);
 	
 	PlaylistIterator GetPlaylists();
 	StringIterator GetList(mpd_tag_type type);

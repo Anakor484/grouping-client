@@ -41,6 +41,39 @@ using Global::MainStartY;
 namespace {
 const std::string kNewGroupingLabel = "[+ Add Grouping...]";
 
+std::string effectiveArtist(const MPD::Song &s)
+{
+	std::string aa = s.getAlbumArtist();
+	return aa.empty() ? s.getArtist() : aa;
+}
+
+std::vector<MPD::Song> searchSongsByEffectiveArtist(const std::string &grp, const std::string &art, const std::string *alb_filter = nullptr)
+{
+	std::vector<MPD::Song> res;
+	// 1. Songs mit gesetztem AlbumArtist == art
+	Mpd.StartSearch(true);
+	if (!grp.empty())
+		Mpd.AddSearch(MPD_TAG_GROUPING, grp);
+	Mpd.AddSearch(MPD_TAG_ALBUM_ARTIST, art);
+	if (alb_filter != nullptr)
+		Mpd.AddSearch(MPD_TAG_ALBUM, *alb_filter);
+	for (MPD::SongIterator it = Mpd.CommitSearchSongs(), end; it != end; ++it)
+		res.push_back(std::move(*it));
+
+	// 2. Songs ohne AlbumArtist, aber mit Artist == art
+	Mpd.StartSearch(true);
+	if (!grp.empty())
+		Mpd.AddSearch(MPD_TAG_GROUPING, grp);
+	Mpd.AddSearch(MPD_TAG_ALBUM_ARTIST, "");
+	Mpd.AddSearch(MPD_TAG_ARTIST, art);
+	if (alb_filter != nullptr)
+		Mpd.AddSearch(MPD_TAG_ALBUM, *alb_filter);
+	for (MPD::SongIterator it = Mpd.CommitSearchSongs(), end; it != end; ++it)
+		res.push_back(std::move(*it));
+
+	return res;
+}
+
 void displayStringItem(NC::Menu<std::string> &menu)
 {
 	menu << Charset::utf8ToLocale(menu.drawn()->value());
@@ -151,7 +184,7 @@ void GroupingEditor::updateHeaders()
 	if (!Config.titles_visibility)
 		return;
 	m_groupings->setTitle(m_active_column == 0 ? "[Groupings]" : "Groupings");
-	m_artists->setTitle(m_active_column == 1 ? "[Artists]" : "Artists");
+	m_artists->setTitle(m_active_column == 1 ? "[Album Artists]" : "Album Artists");
 	m_albums->setTitle(m_active_column == 2 ? "[Albums]" : "Albums");
 	m_tracks->setTitle(m_active_column == 3 ? "[Tracks]" : "Tracks");
 }
@@ -296,8 +329,12 @@ void GroupingEditor::syncColumns(int fromColumn)
 			{
 				if (grp == kNewGroupingLabel)
 				{
-					MPD::StringIterator it = Mpd.GetList(MPD_TAG_ARTIST), end;
-					for (; it != end; ++it)
+					for (MPD::StringIterator it = Mpd.GetList(MPD_TAG_ALBUM_ARTIST), end; it != end; ++it)
+						if (!it->empty())
+							artists.insert(*it);
+					Mpd.StartFieldSearch(MPD_TAG_ARTIST);
+					Mpd.AddSearch(MPD_TAG_ALBUM_ARTIST, "");
+					for (MPD::StringIterator it = Mpd.CommitSearchTags(MPD_TAG_ARTIST), end; it != end; ++it)
 						if (!it->empty())
 							artists.insert(*it);
 				}
@@ -305,10 +342,9 @@ void GroupingEditor::syncColumns(int fromColumn)
 				{
 					Mpd.StartSearch(true);
 					Mpd.AddSearch(MPD_TAG_GROUPING, grp);
-					MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
-					for (; it != end; ++it)
+					for (MPD::SongIterator it = Mpd.CommitSearchSongs(), end; it != end; ++it)
 					{
-						std::string a = it->getArtist();
+						std::string a = effectiveArtist(*it);
 						if (!a.empty())
 							artists.insert(std::move(a));
 					}
@@ -332,14 +368,10 @@ void GroupingEditor::syncColumns(int fromColumn)
 			std::set<std::string> albums;
 			try
 			{
-				Mpd.StartSearch(true);
-				if (grp != kNewGroupingLabel)
-					Mpd.AddSearch(MPD_TAG_GROUPING, grp);
-				Mpd.AddSearch(MPD_TAG_ARTIST, art);
-				MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
-				for (; it != end; ++it)
+				std::string grp_filter = (grp == kNewGroupingLabel) ? "" : grp;
+				for (const auto &s : searchSongsByEffectiveArtist(grp_filter, art))
 				{
-					std::string alb = it->getAlbum();
+					std::string alb = s.getAlbum();
 					albums.insert(alb.empty() ? "<Unknown Album>" : std::move(alb));
 				}
 			}
@@ -361,14 +393,10 @@ void GroupingEditor::syncColumns(int fromColumn)
 			const std::string &alb = m_albums->current()->value();
 			try
 			{
-				Mpd.StartSearch(true);
-				if (grp != kNewGroupingLabel)
-					Mpd.AddSearch(MPD_TAG_GROUPING, grp);
-				Mpd.AddSearch(MPD_TAG_ARTIST, art);
-				Mpd.AddSearch(MPD_TAG_ALBUM, alb == "<Unknown Album>" ? "" : alb);
-				MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
-				for (; it != end; ++it)
-					m_tracks->addItem(std::move(*it));
+				std::string grp_filter = (grp == kNewGroupingLabel) ? "" : grp;
+				std::string alb_val = (alb == "<Unknown Album>") ? "" : alb;
+				for (auto &s : searchSongsByEffectiveArtist(grp_filter, art, &alb_val))
+					m_tracks->addItem(std::move(s));
 			}
 			catch (MPD::Error &) { }
 		}
@@ -492,15 +520,11 @@ void GroupingEditor::assignGrouping()
 			selected_artists.push_back(art);
 		}
 
+		std::string grp_filter = (cur_grp == kNewGroupingLabel) ? "" : cur_grp;
 		for (const auto &art : selected_artists)
 		{
-			Mpd.StartSearch(true);
-			if (cur_grp != kNewGroupingLabel)
-				Mpd.AddSearch(MPD_TAG_GROUPING, cur_grp);
-			Mpd.AddSearch(MPD_TAG_ARTIST, art);
-			MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
-			for (; it != end; ++it)
-				targets.push_back(std::move(*it));
+			auto found = searchSongsByEffectiveArtist(grp_filter, art);
+			std::move(found.begin(), found.end(), std::back_inserter(targets));
 		}
 	}
 	else if (m_active_column == 2 && !m_artists->empty() && !m_albums->empty())
@@ -523,16 +547,12 @@ void GroupingEditor::assignGrouping()
 			selected_albums.push_back(alb);
 		}
 
+		std::string grp_filter = (cur_grp == kNewGroupingLabel) ? "" : cur_grp;
 		for (const auto &alb : selected_albums)
 		{
-			Mpd.StartSearch(true);
-			if (cur_grp != kNewGroupingLabel)
-				Mpd.AddSearch(MPD_TAG_GROUPING, cur_grp);
-			Mpd.AddSearch(MPD_TAG_ARTIST, art);
-			Mpd.AddSearch(MPD_TAG_ALBUM, alb == "<Unknown Album>" ? "" : alb);
-			MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
-			for (; it != end; ++it)
-				targets.push_back(std::move(*it));
+			std::string alb_val = (alb == "<Unknown Album>") ? "" : alb;
+			auto found = searchSongsByEffectiveArtist(grp_filter, art, &alb_val);
+			std::move(found.begin(), found.end(), std::back_inserter(targets));
 		}
 	}
 	else if (m_active_column == 3 && !m_tracks->empty())

@@ -756,6 +756,8 @@ void BindingsConfiguration::generateDefaults()
 		bind(k, Actions::Type::ToggleFetchingLyricsInBackground);
 	if (notBound(k = stringToKey("ctrl-l")))
 		bind(k, Actions::Type::ToggleScreenLock);
+	if (notBound(k = stringToKey("t")))
+		bind(k, Actions::Type::ToggleLibraryTagType);
 	if (notBound(k = stringToKey("`")))
 	{
 		bind(k, Actions::Type::ToggleLibraryTagType);

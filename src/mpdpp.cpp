@@ -1,6 +1,8 @@
 /***************************************************************************
  *   Copyright (C) 2008-2021 by Andrzej Rybczak                            *
  *   andrzej@rybczak.net                                                   *
+ *   Copyright (C) 2026 by Frank Ambacher                                  *
+ *   anakor@gmx.net                                                        *
  *                                                                         *
  *   This program is free software; you can redistribute it and/or modify  *
  *   it under the terms of the GNU General Public License as published by  *
@@ -773,6 +775,24 @@ void Connection::AddSearchURI(const std::string &str) const
 {
 	checkConnection();
 	mpd_search_add_uri_constraint(m_connection.get(), MPD_OPERATOR_DEFAULT, str.c_str());
+}
+
+StringIterator Connection::CommitSearchTags(mpd_tag_type type)
+{
+	prechecksNoCommandsList();
+	mpd_search_commit(m_connection.get());
+	checkErrors();
+	return StringIterator(m_connection.get(), [type](StringIterator::State &state) {
+		auto src = mpd_recv_pair_tag(state.connection(), type);
+		if (src != nullptr)
+		{
+			state.setObject(src->value);
+			mpd_return_pair(state.connection(), src);
+			return true;
+		}
+		else
+			return false;
+	});
 }
 
 SongIterator Connection::CommitSearchSongs()

@@ -1,6 +1,8 @@
 /***************************************************************************
  *   Copyright (C) 2008-2021 by Andrzej Rybczak                            *
  *   andrzej@rybczak.net                                                   *
+ *   Copyright (C) 2026 by Frank Ambacher                                  *
+ *   anakor@gmx.net                                                        *
  *                                                                         *
  *   This program is free software; you can redistribute it and/or modify  *
  *   it under the terms of the GNU General Public License as published by  *
@@ -300,7 +302,7 @@ bool Configuration::read(const std::vector<std::string> &config_paths, bool igno
 	      });
 	p.add("message_delay_time", &message_delay_time, "5");
 	p.add("song_list_format", &song_list_format,
-	      "{%a - }{%t}|{$8%f$9}$R{$3%l$9}", [](std::string v) {
+	      "{%A|%a - }{%t}|{$8%f$9}$R{$3%l$9}", [](std::string v) {
 		      return Format::parse(v);
 	      });
 	p.add("song_status_format", &song_status_format,
@@ -387,7 +389,7 @@ bool Configuration::read(const std::vector<std::string> &config_paths, bool igno
 		      return Format::parse(v, Format::Flags::Tag);
 	      });
 	p.add("song_columns_list_format", &song_columns_mode_format,
-	      "(20)[]{a} (6f)[green]{NE} (50)[white]{t|f:Title} (20)[cyan]{b} (7f)[magenta]{l}",
+	      "(20)[]{A|a:Album Artist} (6f)[green]{NE} (50)[white]{t|f:Title} (20)[cyan]{b} (7f)[magenta]{l}",
 	      [this](std::string v) {
 		      columns = generate_columns(v);
 		      return columns_to_format(columns);
@@ -429,7 +431,7 @@ bool Configuration::read(const std::vector<std::string> &config_paths, bool igno
 	p.add("user_interface", &design, "classic");
 	p.add("data_fetching_delay", &data_fetching_delay, "yes", yes_no);
 	p.add("media_library_hide_album_dates", &media_lib_hide_album_dates, "no", yes_no);
-	p.add("media_library_primary_tag", &media_lib_primary_tag, "artist", [](std::string v) {
+	p.add("media_library_primary_tag", &media_lib_primary_tag, "album_artist", [](std::string v) {
 			if (v == "artist")
 				return MPD_TAG_ARTIST;
 			else if (v == "album_artist")

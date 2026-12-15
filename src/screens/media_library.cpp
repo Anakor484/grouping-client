@@ -1,6 +1,8 @@
 /***************************************************************************
  *   Copyright (C) 2008-2021 by Andrzej Rybczak                            *
  *   andrzej@rybczak.net                                                   *
+ *   Copyright (C) 2026 by Frank Ambacher                                  *
+ *   anakor@gmx.net                                                        *
  *                                                                         *
  *   This program is free software; you can redistribute it and/or modify  *
  *   it under the terms of the GNU General Public License as published by  *
@@ -64,6 +66,30 @@ size_t itsRightColStartX;
 typedef MediaLibrary::PrimaryTag PrimaryTag;
 typedef MediaLibrary::AlbumEntry AlbumEntry;
 
+std::string effectivePrimaryTag(const MPD::Song &s, unsigned idx)
+{
+	if (Config.media_lib_primary_tag == MPD_TAG_ALBUM_ARTIST)
+	{
+		std::string aa = s.getAlbumArtist(idx);
+		return aa.empty() ? s.getArtist(idx) : aa;
+	}
+	return s.get(Config.media_lib_primary_tag, idx);
+}
+
+bool matchesPrimaryTag(const MPD::Song &s, const std::string &target)
+{
+	if (Config.media_lib_primary_tag != MPD_TAG_ALBUM_ARTIST)
+		return true;
+	for (unsigned idx = 0; ; ++idx)
+	{
+		std::string val = effectivePrimaryTag(s, idx);
+		if (val.empty())
+			return target.empty();
+		if (val == target)
+			return true;
+	}
+}
+
 std::string Date_(std::string date)
 {
 	if (!Config.media_library_albums_split_by_date)
@@ -71,18 +97,43 @@ std::string Date_(std::string date)
 	return date;
 }
 
-MPD::SongIterator getSongsFromAlbum(const AlbumEntry &album)
+std::vector<MPD::Song> getSongsFromAlbumVec(const AlbumEntry &album)
 {
-	Mpd.StartSearch(true);
-	if (!isAlbumOnly)
-		Mpd.AddSearch(Config.media_lib_primary_tag, album.entry().tag());
-	if (!album.isAllTracksEntry())
+	std::vector<MPD::Song> res;
+	auto addAlbumConstraints = [&album]() {
+		if (!album.isAllTracksEntry())
+		{
+			Mpd.AddSearch(MPD_TAG_ALBUM, album.entry().album());
+			if (Config.media_library_albums_split_by_date)
+				Mpd.AddSearch(MPD_TAG_DATE, album.entry().date());
+		}
+	};
+
+	if (!isAlbumOnly && Config.media_lib_primary_tag == MPD_TAG_ALBUM_ARTIST)
 	{
-		Mpd.AddSearch(MPD_TAG_ALBUM, album.entry().album());
-		if (Config.media_library_albums_split_by_date)
-			Mpd.AddSearch(MPD_TAG_DATE, album.entry().date());
+		Mpd.StartSearch(true);
+		Mpd.AddSearch(MPD_TAG_ALBUM_ARTIST, album.entry().tag());
+		addAlbumConstraints();
+		for (MPD::SongIterator s = Mpd.CommitSearchSongs(), end; s != end; ++s)
+			res.push_back(std::move(*s));
+
+		Mpd.StartSearch(true);
+		Mpd.AddSearch(MPD_TAG_ALBUM_ARTIST, "");
+		Mpd.AddSearch(MPD_TAG_ARTIST, album.entry().tag());
+		addAlbumConstraints();
+		for (MPD::SongIterator s = Mpd.CommitSearchSongs(), end; s != end; ++s)
+			res.push_back(std::move(*s));
 	}
-	return Mpd.CommitSearchSongs();
+	else
+	{
+		Mpd.StartSearch(true);
+		if (!isAlbumOnly)
+			Mpd.AddSearch(Config.media_lib_primary_tag, album.entry().tag());
+		addAlbumConstraints();
+		for (MPD::SongIterator s = Mpd.CommitSearchSongs(), end; s != end; ++s)
+			res.push_back(std::move(*s));
+	}
+	return res;
 }
 
 std::string AlbumToString(const AlbumEntry &ae);
@@ -319,7 +370,7 @@ void MediaLibrary::update()
 			{
 				std::string tag;
 				unsigned idx = 0;
-				while (!(tag = s->get(Config.media_lib_primary_tag, idx++)).empty())
+				while (!(tag = effectivePrimaryTag(*s, idx++)).empty())
 				{
 					auto key = std::make_tuple(
 						isAlbumOnly ? "" : std::move(tag),
@@ -377,7 +428,7 @@ void MediaLibrary::update()
 					{
 						std::string tag;
 						unsigned idx = 0;
-						while (!(tag = s->get(Config.media_lib_primary_tag, idx++)).empty())
+						while (!(tag = effectivePrimaryTag(*s, idx++)).empty())
 						{
 							auto it = tags.find(tag);
 							if (it == tags.end())
@@ -386,6 +437,17 @@ void MediaLibrary::update()
 								it->second = std::max(it->second, s->getMTime());
 						}
 					}
+				}
+				else if (Config.media_lib_primary_tag == MPD_TAG_ALBUM_ARTIST)
+				{
+					for (MPD::StringIterator tag = Mpd.GetList(MPD_TAG_ALBUM_ARTIST), end; tag != end; ++tag)
+						if (!tag->empty())
+							tags[std::move(*tag)] = 0;
+					Mpd.StartFieldSearch(MPD_TAG_ARTIST);
+					Mpd.AddSearch(MPD_TAG_ALBUM_ARTIST, "");
+					for (MPD::StringIterator tag = Mpd.CommitSearchTags(MPD_TAG_ARTIST), end; tag != end; ++tag)
+						if (!tag->empty())
+							tags[std::move(*tag)] = 0;
 				}
 				else
 				{
@@ -418,17 +480,28 @@ void MediaLibrary::update()
 				m_albums_update_request = false;
 				sunfilter_albums.set(ReapplyFilter::Yes, true);
 				auto &primary_tag = Tags.current()->value().tag();
+				std::vector<MPD::Song> matching_songs;
 				Mpd.StartSearch(true);
 				Mpd.AddSearch(Config.media_lib_primary_tag, primary_tag);
-				std::map<std::tuple<std::string, std::string>, time_t> albums;
 				for (MPD::SongIterator s = Mpd.CommitSearchSongs(), end; s != end; ++s)
+					matching_songs.push_back(std::move(*s));
+				if (Config.media_lib_primary_tag == MPD_TAG_ALBUM_ARTIST)
 				{
-					auto key = std::make_tuple(s->getAlbum(), Date_(s->getDate()));
+					Mpd.StartSearch(true);
+					Mpd.AddSearch(MPD_TAG_ALBUM_ARTIST, "");
+					Mpd.AddSearch(MPD_TAG_ARTIST, primary_tag);
+					for (MPD::SongIterator s = Mpd.CommitSearchSongs(), end; s != end; ++s)
+						matching_songs.push_back(std::move(*s));
+				}
+				std::map<std::tuple<std::string, std::string>, time_t> albums;
+				for (const auto &s : matching_songs)
+				{
+					auto key = std::make_tuple(s.getAlbum(), Date_(s.getDate()));
 					auto it = albums.find(key);
 					if (it == albums.end())
-						albums[std::move(key)] = s->getMTime();
+						albums[std::move(key)] = s.getMTime();
 					else
-						it->second = std::max(it->second, s->getMTime());
+						it->second = std::max(it->second, s.getMTime());
 				};
 				size_t idx = 0;
 				for (const auto &album : albums)
@@ -468,14 +541,12 @@ void MediaLibrary::update()
 		sunfilter_songs.set(ReapplyFilter::Yes, true);
 		auto &album = Albums.current()->value();
 		size_t idx = 0;
-		for (MPD::SongIterator s = getSongsFromAlbum(album), end;
-		     s != end; ++s, ++idx)
+		for (auto &s : getSongsFromAlbumVec(album))
 		{
-			if (idx < Songs.size())
-				Songs[idx].value() = std::move(*s);
-			else
-				Songs.addItem(std::move(*s));
-		};
+			if (idx < Songs.size()) Songs[idx].value() = std::move(s);
+			else Songs.addItem(std::move(s));
+			++idx;
+		}
 		if (idx < Songs.size())
 			Songs.resizeList(idx);
 		std::sort(Songs.begin(), Songs.end(), SortSongs());
@@ -725,11 +796,7 @@ bool MediaLibrary::addItemToPlaylist(bool play)
 		if (isActiveWindow(Tags)
 		||  (isActiveWindow(Albums) && Albums.current()->value().isAllTracksEntry()))
 		{
-			Mpd.StartSearch(true);
-			Mpd.AddSearch(Config.media_lib_primary_tag, Tags.current()->value().tag());
-			std::vector<MPD::Song> list(
-				std::make_move_iterator(Mpd.CommitSearchSongs()),
-				std::make_move_iterator(MPD::SongIterator()));
+			auto list = getSongsFromAlbumVec(AlbumEntry::mkAllTracksEntry(Tags.current()->value().tag()));
 			std::sort(list.begin(), list.end(), SortSongs());
 			result = addSongsToPlaylist(list.begin(), list.end(), play, -1);
 			std::string tag_type = boost::locale::to_lower(
@@ -739,9 +806,7 @@ bool MediaLibrary::addItemToPlaylist(bool play)
 		}
 		else if (isActiveWindow(Albums))
 		{
-			std::vector<MPD::Song> list(
-				std::make_move_iterator(getSongsFromAlbum(Albums.current()->value())),
-				std::make_move_iterator(MPD::SongIterator()));
+			auto list = getSongsFromAlbumVec(Albums.current()->value());
 			std::sort(list.begin(), list.end(), SortSongs());
 			result = addSongsToPlaylist(list.begin(), list.end(), play, -1);
 			Statusbar::printf("Songs from album \"%1%\" added%2%",
@@ -757,13 +822,9 @@ std::vector<MPD::Song> MediaLibrary::getSelectedSongs()
 	if (isActiveWindow(Tags))
 	{
 		auto tag_handler = [&result](const std::string &tag) {
-			Mpd.StartSearch(true);
-			Mpd.AddSearch(Config.media_lib_primary_tag, tag);
 			size_t begin = result.size();
-			std::copy(
-				std::make_move_iterator(Mpd.CommitSearchSongs()),
-				std::make_move_iterator(MPD::SongIterator()),
-				std::back_inserter(result));
+			auto songs = getSongsFromAlbumVec(AlbumEntry::mkAllTracksEntry(tag));
+			std::move(songs.begin(), songs.end(), std::back_inserter(result));
 			std::sort(result.begin()+begin, result.end(), SortSongs());
 		};
 		bool any_selected = false;
@@ -788,20 +849,10 @@ std::vector<MPD::Song> MediaLibrary::getSelectedSongs()
 			{
 				any_selected = true;
 				auto &sc = it->value();
-				Mpd.StartSearch(true);
-				if (hasTwoColumns)
-					Mpd.AddSearch(Config.media_lib_primary_tag, sc.entry().tag());
-				else
-					Mpd.AddSearch(Config.media_lib_primary_tag,
-					              Tags.current()->value().tag());
-				Mpd.AddSearch(MPD_TAG_ALBUM, sc.entry().album());
-				if (Config.media_library_albums_split_by_date)
-					Mpd.AddSearch(MPD_TAG_DATE, sc.entry().date());
+				AlbumEntry q(Album(hasTwoColumns ? sc.entry().tag() : Tags.current()->value().tag(), sc.entry().album(), sc.entry().date(), sc.entry().mtime()));
 				size_t begin = result.size();
-				std::copy(
-					std::make_move_iterator(Mpd.CommitSearchSongs()),
-					std::make_move_iterator(MPD::SongIterator()),
-					std::back_inserter(result));
+				auto songs = getSongsFromAlbumVec(q);
+				std::move(songs.begin(), songs.end(), std::back_inserter(result));
 				std::sort(result.begin()+begin, result.end(), SortSongs());
 			}
 		}
@@ -810,11 +861,8 @@ std::vector<MPD::Song> MediaLibrary::getSelectedSongs()
 		if (!any_selected && !Albums.empty())
 		{
 			size_t begin = result.size();
-			std::copy(
-				std::make_move_iterator(getSongsFromAlbum(Albums.current()->value())),
-				std::make_move_iterator(MPD::SongIterator()),
-				std::back_inserter(result)
-			);
+			auto songs = getSongsFromAlbumVec(Albums.current()->value());
+			std::move(songs.begin(), songs.end(), std::back_inserter(result));
 			std::sort(result.begin()+begin, result.end(), SortSongs());
 		}
 	}
@@ -1001,7 +1049,7 @@ void MediaLibrary::toggleSortMode()
 
 void MediaLibrary::locateSong(const MPD::Song &s)
 {
-	std::string primary_tag = s.get(Config.media_lib_primary_tag);
+	std::string primary_tag = effectivePrimaryTag(s, 0);
 	if (primary_tag.empty())
 	{
 		std::string item_type = boost::locale::to_lower(
