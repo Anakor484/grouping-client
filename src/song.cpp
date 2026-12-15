@@ -172,6 +172,12 @@ std::string Song::getComposer(unsigned idx) const
 	return get(MPD_TAG_COMPOSER, idx);
 }
 
+std::string Song::getGrouping(unsigned idx) const
+{
+	assert(m_song);
+	return get(MPD_TAG_GROUPING, idx);
+}
+
 std::string Song::getPerformer(unsigned idx) const
 {
 	assert(m_song);

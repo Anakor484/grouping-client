@@ -188,6 +188,8 @@ MPD::Song::GetFunction charToGetFunction(char c)
 			return &MPD::Song::getGenre;
 		case 'c':
 			return &MPD::Song::getComposer;
+		case 'G':
+			return &MPD::Song::getGrouping;
 		case 'p':
 			return &MPD::Song::getPerformer;
 		case 'd':
@@ -219,6 +221,8 @@ boost::optional<mpd_tag_type> getFunctionToTagType(MPD::Song::GetFunction f)
 		return MPD_TAG_GENRE;
 	else if (f == &MPD::Song::getComposer)
 		return MPD_TAG_COMPOSER;
+	else if (f == &MPD::Song::getGrouping)
+		return MPD_TAG_GROUPING;
 	else if (f == &MPD::Song::getPerformer)
 		return MPD_TAG_PERFORMER;
 	else if (f == &MPD::Song::getComment)

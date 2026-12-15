@@ -68,6 +68,7 @@ SortPlaylistDialog::SortPlaylistDialog()
 	w.addItem(Entry(std::make_pair("Date", &MPD::Song::getDate),
 		std::bind(&Self::moveSortOrderHint, this)
 	));
+	w.addItem(Entry(std::make_pair("Grouping", &MPD::Song::getGrouping), std::bind(std::mem_fn(&SortPlaylistDialog::moveSortOrderDown), this)));
 	w.addItem(Entry(std::make_pair("Composer", &MPD::Song::getComposer),
 		std::bind(&Self::moveSortOrderHint, this)
 	));

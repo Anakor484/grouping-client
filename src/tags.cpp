@@ -92,6 +92,7 @@ void readID3v2Tags(mpd_song *s, TagLib::ID3v2::Tag *tag)
 	readFrame(frames["TRCK"], "Track");
 	readFrame(frames["TCON"], "Genre");
 	readFrame(frames["TCOM"], "Composer");
+	readFrame(frames["TIT1"], "Grouping");
 	readFrame(frames["TPE4"], "Performer");
 	readFrame(frames["TPOS"], "Disc");
 	readFrame(frames["COMM"], "Comment");
@@ -112,6 +113,7 @@ void readXiphComments(mpd_song *s, TagLib::Ogg::XiphComment *tag)
 	readField(fields["TRACKNUMBER"], "Track");
 	readField(fields["GENRE"], "Genre");
 	readField(fields["COMPOSER"], "Composer");
+	readField(fields["GROUPING"], "Grouping");
 	readField(fields["PERFORMER"], "Performer");
 	readField(fields["DISCNUMBER"], "Disc");
 	readField(fields["COMMENT"], "Comment");
@@ -166,6 +168,7 @@ void writeID3v2Tags(const MPD::MutableSong &s, TagLib::ID3v2::Tag *tag)
 	writeID3v2("TRCK", tagList(s, &MPD::Song::getTrack));
 	writeID3v2("TCON", tagList(s, &MPD::Song::getGenre));
 	writeID3v2("TCOM", tagList(s, &MPD::Song::getComposer));
+	writeID3v2("TIT1", tagList(s, &MPD::Song::getGrouping));
 	writeID3v2("TPE4", tagList(s, &MPD::Song::getPerformer));
 	writeID3v2("TPOS", tagList(s, &MPD::Song::getDisc));
 	writeID3v2("COMM", tagList(s, &MPD::Song::getComment));
@@ -194,6 +197,7 @@ void writeXiphComments(const MPD::MutableSong &s, TagLib::Ogg::XiphComment *tag)
 	writeXiph("TRACKNUMBER", tagList(s, &MPD::Song::getTrack));
 	writeXiph("GENRE", tagList(s, &MPD::Song::getGenre));
 	writeXiph("COMPOSER", tagList(s, &MPD::Song::getComposer));
+	writeXiph("GROUPING", tagList(s, &MPD::Song::getGrouping));
 	writeXiph("PERFORMER", tagList(s, &MPD::Song::getPerformer));
 	writeXiph("DISCNUMBER", tagList(s, &MPD::Song::getDisc));
 	writeXiph("COMMENT", tagList(s, &MPD::Song::getComment));

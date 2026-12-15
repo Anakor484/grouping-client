@@ -69,6 +69,11 @@ std::string MutableSong::getComposer(unsigned idx) const
 	return getTag(MPD_TAG_COMPOSER, [this, idx](){ return Song::getComposer(idx); }, idx);
 }
 
+std::string MutableSong::getGrouping(unsigned idx) const
+{
+	return getTag(MPD_TAG_GROUPING, [this, idx](){ return Song::getGrouping(idx); }, idx);
+}
+
 std::string MutableSong::getPerformer(unsigned idx) const
 {
 	return getTag(MPD_TAG_PERFORMER, [this, idx](){ return Song::getPerformer(idx); }, idx);
@@ -122,6 +127,11 @@ void MutableSong::setGenre(const std::string &value, unsigned idx)
 void MutableSong::setComposer(const std::string &value, unsigned idx)
 {
 	replaceTag(MPD_TAG_COMPOSER, Song::getComposer(idx), value, idx);
+}
+
+void MutableSong::setGrouping(const std::string &value, unsigned idx)
+{
+	replaceTag(MPD_TAG_GROUPING, Song::getGrouping(idx), value, idx);
 }
 
 void MutableSong::setPerformer(const std::string &value, unsigned idx)

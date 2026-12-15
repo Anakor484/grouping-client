@@ -47,6 +47,7 @@ const SongInfo::Metadata SongInfo::Tags[] =
  { "Track",        &MPD::Song::getTrack,       &MPD::MutableSong::setTrack       },
  { "Genre",        &MPD::Song::getGenre,       &MPD::MutableSong::setGenre       },
  { "Composer",     &MPD::Song::getComposer,    &MPD::MutableSong::setComposer    },
+	{ "Grouping",       &MPD::Song::getGrouping,    &MPD::MutableSong::setGrouping    },
  { "Performer",    &MPD::Song::getPerformer,   &MPD::MutableSong::setPerformer   },
  { "Disc",         &MPD::Song::getDisc,        &MPD::MutableSong::setDisc        },
  { "Comment",      &MPD::Song::getComment,     &MPD::MutableSong::setComment     },

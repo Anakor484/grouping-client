@@ -1101,6 +1101,8 @@ MPD::MutableSong::SetFunction IntoSetFunction(char c)
 			return &MPD::MutableSong::setGenre;
 		case 'c':
 			return &MPD::MutableSong::setComposer;
+		case 'G':
+			return &MPD::MutableSong::setGrouping;
 		case 'p':
 			return &MPD::MutableSong::setPerformer;
 		case 'd':
