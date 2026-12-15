@@ -25,7 +25,11 @@
 #include "title.h"
 
 #include <algorithm>
+#include <cerrno>
+#include <cstring>
+#include <iostream>
 #include "charset.h"
+#include "utility/string.h"
 #include "display.h"
 #include "global.h"
 #include "helpers.h"
@@ -603,6 +607,7 @@ void GroupingEditor::assignGrouping()
 		Global::wFooter->refresh();
 
 		size_t ok_count = 0;
+		std::vector<std::string> failed_files;
 		std::set<std::string> dirs;
 		for (const auto &s : targets)
 		{
@@ -618,11 +623,27 @@ void GroupingEditor::assignGrouping()
 				std::string dir = s.getDirectory();
 				dirs.insert(dir.empty() ? "/" : dir);
 			}
+			else
+			{
+				failed_files.push_back(s.getURI());
+				std::cerr << "GroupingEditor: Failed to write tags (file locked?): "
+				          << s.getURI() << " (" << strerror(errno) << ")\n";
+			}
 		}
 
-		Statusbar::printf("Added '%1%' to %2%/%3% files -> Updating MPD...", new_grp, ok_count, targets.size());
-		for (const auto &d : dirs)
-			Mpd.UpdateDirectory(d);
+		if (!failed_files.empty())
+			Statusbar::printf("Warning: Added '%1%' to %2%/%3% files (%4% locked/failed - see error.log)",
+			                  new_grp, ok_count, targets.size(), failed_files.size());
+		else
+			Statusbar::printf("Added '%1%' to %2%/%3% files -> Updating MPD...", new_grp, ok_count, targets.size());
+
+		if (!dirs.empty())
+		{
+			std::string shared_dir = *dirs.begin();
+			for (const auto &d : dirs)
+				shared_dir = getSharedDirectory(shared_dir, d);
+			Mpd.UpdateDirectory(shared_dir);
+		}
 		for (size_t i = 0; i < m_artists->size(); ++i)
 			m_artists->at(i).setSelected(false);
 		for (size_t i = 0; i < m_albums->size(); ++i)
@@ -663,6 +684,7 @@ void GroupingEditor::assignGrouping()
 		Global::wFooter->refresh();
 
 		size_t ok_count = 0;
+		std::vector<std::string> failed_files;
 		std::set<std::string> dirs;
 		for (const auto &s : targets)
 		{
@@ -674,11 +696,27 @@ void GroupingEditor::assignGrouping()
 				std::string dir = s.getDirectory();
 				dirs.insert(dir.empty() ? "/" : dir);
 			}
+			else
+			{
+				failed_files.push_back(s.getURI());
+				std::cerr << "GroupingEditor: Failed to write tags (file locked?): "
+				          << s.getURI() << " (" << strerror(errno) << ")\n";
+			}
 		}
 
-		Statusbar::printf("Removed '%1%' from %2%/%3% files -> Updating MPD...", cur_grp, ok_count, targets.size());
-		for (const auto &d : dirs)
-			Mpd.UpdateDirectory(d);
+		if (!failed_files.empty())
+			Statusbar::printf("Warning: Removed '%1%' from %2%/%3% files (%4% locked/failed - see error.log)",
+			                  cur_grp, ok_count, targets.size(), failed_files.size());
+		else
+			Statusbar::printf("Removed '%1%' from %2%/%3% files -> Updating MPD...", cur_grp, ok_count, targets.size());
+
+		if (!dirs.empty())
+		{
+			std::string shared_dir = *dirs.begin();
+			for (const auto &d : dirs)
+				shared_dir = getSharedDirectory(shared_dir, d);
+			Mpd.UpdateDirectory(shared_dir);
+		}
 		for (size_t i = 0; i < m_artists->size(); ++i)
 			m_artists->at(i).setSelected(false);
 		for (size_t i = 0; i < m_albums->size(); ++i)
