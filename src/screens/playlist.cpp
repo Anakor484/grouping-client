@@ -1,6 +1,8 @@
 /***************************************************************************
  *   Copyright (C) 2008-2021 by Andrzej Rybczak                            *
  *   andrzej@rybczak.net                                                   *
+ *   Copyright (C) 2026 by Frank Ambacher                                  *
+ *   anakor@gmx.net                                                        *
  *                                                                         *
  *   This program is free software; you can redistribute it and/or modify  *
  *   it under the terms of the GNU General Public License as published by  *
@@ -19,6 +21,8 @@
  ***************************************************************************/
 
 #include <algorithm>
+#include <iomanip>
+#include <iomanip>
 #include <boost/date_time/posix_time/posix_time.hpp>
 #include <sstream>
 
@@ -292,8 +296,20 @@ std::string Playlist::getTotalLength()
 	
 	if (m_total_length)
 	{
-		result << ", length: ";
-		ShowTime(result, m_total_length, Config.playlist_shorten_total_times);
+		unsigned long total_sec = m_total_length;
+		unsigned long days = total_sec / 86400;
+		total_sec %= 86400;
+		unsigned long hours = total_sec / 3600;
+		total_sec %= 3600;
+		unsigned long minutes = total_sec / 60;
+		unsigned long seconds = total_sec % 60;
+		result << ", length: "
+		       << std::setfill('0')
+		       << std::setw(2) << days << ":"
+		       << std::setw(2) << hours << ":"
+		       << std::setw(2) << minutes << ":"
+		       << std::setw(2) << seconds
+		       << std::setfill(' ');
 	}
 	if (Config.playlist_show_remaining_time && m_remaining_time && w.size() > 1)
 	{
