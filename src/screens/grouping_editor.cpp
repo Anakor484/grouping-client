@@ -27,7 +27,7 @@ void displayStringItem(NC::Menu<std::string> &menu)
 	menu << Charset::utf8ToLocale(menu.drawn()->value());
 }
 
-void displayAlbumItem(NC::Menu<std::string> &menu)
+void displaySelectableStringItem(NC::Menu<std::string> &menu)
 {
 	bool sel = menu.drawn()->isSelected();
 	if (sel)
@@ -70,7 +70,8 @@ GroupingEditor::GroupingEditor()
 		(*mp)->centeredCursor(Config.centered_cursor);
 		(*mp)->setItemDisplayer(displayStringItem);
 	}
-	m_albums->setItemDisplayer(displayAlbumItem);
+	m_artists->setItemDisplayer(displaySelectableStringItem);
+	m_albums->setItemDisplayer(displaySelectableStringItem);
 
 	m_tracks = new NC::Menu<MPD::Song>(0, MainStartY, 10, MainHeight, "", Config.main_color, NC::Border());
 	m_tracks->setHighlighting(true);
@@ -359,7 +360,15 @@ void GroupingEditor::syncColumns(int fromColumn)
 
 void GroupingEditor::toggleSelection()
 {
-	if (m_active_column == 2 && !m_albums->empty())
+	if (m_active_column == 1 && !m_artists->empty())
+	{
+		size_t cur = m_artists->choice();
+		m_artists->at(cur).setSelected(!m_artists->at(cur).isSelected());
+		if (cur + 1 < m_artists->size())
+			m_artists->highlight(cur + 1);
+		refresh();
+	}
+	else if (m_active_column == 2 && !m_albums->empty())
 	{
 		size_t cur = m_albums->choice();
 		m_albums->at(cur).setSelected(!m_albums->at(cur).isSelected());
@@ -447,15 +456,33 @@ void GroupingEditor::assignGrouping()
 
 	if (m_active_column == 1 && !m_artists->empty())
 	{
-		const std::string &art = m_artists->current()->value();
-		scope_label = "Artist '" + art + "'";
-		Mpd.StartSearch(true);
-		if (cur_grp != kNewGroupingLabel)
-			Mpd.AddSearch(MPD_TAG_GROUPING, cur_grp);
-		Mpd.AddSearch(MPD_TAG_ARTIST, art);
-		MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
-		for (; it != end; ++it)
-			targets.push_back(std::move(*it));
+		std::vector<std::string> selected_artists;
+		for (size_t i = 0; i < m_artists->size(); ++i)
+		{
+			if (m_artists->at(i).isSelected())
+				selected_artists.push_back(m_artists->at(i).value());
+		}
+		if (!selected_artists.empty())
+		{
+			scope_label = std::to_string(selected_artists.size()) + " selected artists";
+		}
+		else
+		{
+			const std::string &art = m_artists->current()->value();
+			scope_label = "Artist '" + art + "'";
+			selected_artists.push_back(art);
+		}
+
+		for (const auto &art : selected_artists)
+		{
+			Mpd.StartSearch(true);
+			if (cur_grp != kNewGroupingLabel)
+				Mpd.AddSearch(MPD_TAG_GROUPING, cur_grp);
+			Mpd.AddSearch(MPD_TAG_ARTIST, art);
+			MPD::SongIterator it = Mpd.CommitSearchSongs(), end;
+			for (; it != end; ++it)
+				targets.push_back(std::move(*it));
+		}
 	}
 	else if (m_active_column == 2 && !m_artists->empty() && !m_albums->empty())
 	{
@@ -557,6 +584,8 @@ void GroupingEditor::assignGrouping()
 		Statusbar::printf("Added '%1%' to %2%/%3% files -> Updating MPD...", new_grp, ok_count, targets.size());
 		for (const auto &d : dirs)
 			Mpd.UpdateDirectory(d);
+		for (size_t i = 0; i < m_artists->size(); ++i)
+			m_artists->at(i).setSelected(false);
 		for (size_t i = 0; i < m_albums->size(); ++i)
 			m_albums->at(i).setSelected(false);
 		for (size_t i = 0; i < m_tracks->size(); ++i)
@@ -611,6 +640,8 @@ void GroupingEditor::assignGrouping()
 		Statusbar::printf("Removed '%1%' from %2%/%3% files -> Updating MPD...", cur_grp, ok_count, targets.size());
 		for (const auto &d : dirs)
 			Mpd.UpdateDirectory(d);
+		for (size_t i = 0; i < m_artists->size(); ++i)
+			m_artists->at(i).setSelected(false);
 		for (size_t i = 0; i < m_albums->size(); ++i)
 			m_albums->at(i).setSelected(false);
 		for (size_t i = 0; i < m_tracks->size(); ++i)
