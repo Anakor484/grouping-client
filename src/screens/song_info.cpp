@@ -181,10 +181,7 @@ bool SongInfo::changeRating(int delta)
 		return true;
 
 	m_rating = next_rating;
-	if (m_rating == 0)
-		Mpd.deleteSticker("song", m_song.getURI(), "rating");
-	else
-		Mpd.setSticker("song", m_song.getURI(), "rating", std::to_string(m_rating));
+	Mpd.setSticker("song", m_song.getURI(), "rating", std::to_string(m_rating));
 
 	updateRatingRow();
 	return true;
@@ -289,8 +286,24 @@ void SongInfo::PrepareSong(const MPD::Song &s)
 		add_key_value("Play count", play_count);
 
 		std::string sticker_rating = Mpd.getSticker("song", s.getURI(), "rating");
-		int valid_sticker = parseValidInt(sticker_rating, 1, 10);
-		m_rating = (valid_sticker > 0) ? valid_sticker : tag_rating;
+		if (sticker_rating == "0")
+		{
+			m_rating = 0;
+		}
+		else
+		{
+			int valid_sticker = parseValidInt(sticker_rating, 1, 10);
+			if (valid_sticker > 0)
+			{
+				m_rating = valid_sticker;
+			}
+			else
+			{
+				m_rating = tag_rating;
+				if (tag_rating > 0)
+					Mpd.setSticker("song", s.getURI(), "rating", std::to_string(tag_rating));
+			}
+		}
 
 		w.addItem(formatRatingLine(m_rating));
 		m_rating_row = w.size() - 1;
