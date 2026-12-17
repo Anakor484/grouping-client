@@ -1,8 +1,8 @@
-# Grouping-Client (ncmpcpp fork)
+# Grouping-Client
 
 ## Featureful ncurses-based MPD client with native Grouping tag management
 
-**Grouping-Client** (`0.10.2-Anakor`) is an extended fork of [ncmpcpp](https://github.com) by Andrzej Rybczak. It introduces a dedicated workflow to organize, tag, and play your music collection using the `Grouping` metadata tag.
+**Grouping-Client** (`0.10.2.1`) is an extended fork of [ncmpcpp] by Andrzej Rybczak. It introduces a dedicated workflow to organize, tag, and play your music collection using the `Grouping` metadata tag.
 
 ### Key Additions in this Fork
 * **Grouping Editor (Key `9`):** A 4-column view (*Groupings → Album Artists → Albums → Tracks*) to browse and manage groupings.
@@ -10,6 +10,7 @@
 * **Quick Group Playback:** Press `Enter` on any existing grouping in the first column to append all matching tracks to your current playlist.
 * **Session Persistence:** Active playlist groupings are automatically saved on exit and restored when restarting the client.
 * **Smart Album Artist Fallback:** Automatically falls back to the `Artist` tag when `AlbumArtist` is empty in both the Grouping Editor and Media Library.
+* **Play Count and Rating:** A Play count daemon is included for Linux and Windows.
 
 ### Standard Features (inherited from ncmpcpp)
 * Tag editor & tiny tag editor
